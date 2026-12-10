@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-game-state="home">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f17">
+  <title>Prism Strike</title><meta name="description" content="A high-speed scrolling shooter above a storm-tossed ocean.">
+  <link rel="icon" type="image/svg+xml" href="./strike-icon.svg"><link rel="stylesheet" href="./strike.css">
+</head>
+<body>
+<main id="game" tabindex="-1" aria-label="Prism Strike scrolling shooter">
+  <div id="stage" aria-hidden="true"></div>
+  <div class="flight-mask" aria-hidden="true"></div>
+  <header class="hud">
+    <div class="brand" aria-label="Prism Strike"><img src="./strike-icon.svg" alt="" width="34" height="34"><span>PRISM<strong>STRIKE</strong></span></div>
+    <div class="readouts"><div><span>SCORE</span><strong id="score">000000</strong></div><div><span>HULL</span><strong id="hull">◆◆◆◆</strong></div><div><span>CHAIN</span><strong id="combo">×1</strong></div><div class="weapon"><span>WEAPON</span><strong id="weapon">01</strong></div></div>
+    <div class="actions"><button id="sound" type="button" aria-label="Enable sound" aria-pressed="false">Sound off</button><button id="pause" type="button" aria-label="Pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg></button></div>
+  </header>
+  <div class="mission"><span id="wave">APPROACH</span><div class="mission-track"><i id="fill"></i></div>
+    <div id="bossHud" hidden><span>HELIOPHAGE CORE</span><div class="boss-track"><i id="bossFill"></i></div></div>
+  </div>
+  <div id="say" role="status" aria-live="polite"></div>
+  <section id="overlay" class="overlay"><div class="keyart" aria-hidden="true"></div><div class="mist" aria-hidden="true"></div>
+    <div class="launch">
+      <div id="eyebrow" class="eyebrow">COASTAL INTERCEPT / 01</div>
+      <h1 id="title">PRISM<br><em>STRIKE</em></h1>
+      <p id="blurb">Break the fleet before its carrier climbs out of the storm.</p>
+      <div id="result" hidden></div>
+      <button id="start" type="button" class="launch-button">Launch mission</button>
+      <div class="manual" id="guide"><div><kbd>WASD</kbd> <span>Fly</span></div><div><kbd>SPACE</kbd> <span>Focus fire</span></div><div><kbd>X</kbd> <span>Pulse</span></div><div><kbd>ESC</kbd> <span>Pause</span></div></div>
+      <p class="touch-guide">Drag to fly. Tap Pulse when charged.</p>
+      <p id="record">BEST / 000000</p>
+    </div>
+    <div class="screen-caption" aria-hidden="true"><span></span> AIRFRAME P–06 / FOIL WING</div>
+  </section>
+  <footer id="controls" hidden>
+    <button id="focus" type="button" aria-label="Hold to focus fire" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4m0 10v4M3 12h4m10 0h4m-9-5 5 5-5 5-5-5Z"/></svg><span>FOCUS</span></button>
+    <button id="special" type="button" aria-label="Pulse" aria-keyshortcuts="X Shift"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l2.5-7 4.5 12 2.5-5H21"/></svg><span><small>PULSE <b>X</b></small><strong id="specialLabel">100%</strong></span><i id="specialFill"></i></button>
+  </footer>
+  <div id="error" role="alert" hidden></div>
+</main>
+<script type="module" src="./strike.mjs"></script>
+</body></html>
