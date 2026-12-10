@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {hitFeedback} from '../dist/strike-haptics.mjs';
+const map=new Map(),vibes=[];
+const storage={getItem:key=>map.get(key),setItem:(key,v)=>map.set(key,v)};
+const nav={vibrate(ms){vibes.push(ms);return true}};
+const touch=hitFeedback({mobile:true,nav,storage});
+assert.equal(touch.supported,true);assert.equal(touch.enabled,true);
+assert.equal(touch.hit(),true);assert.equal(touch.hit(true),true);
+assert.deepEqual(vibes,[48,23]);assert.equal(touch.toggle(),false);
+assert.equal(touch.hit(),false);assert.equal(hitFeedback({mobile:true,nav,storage}).enabled,false);
+assert.equal(touch.toggle(),true);
+assert.equal(hitFeedback({mobile:false,nav,storage}).hit(),false);
+assert.equal(hitFeedback({mobile:true,nav:{},storage}).supported,false);
+const fails=hitFeedback({mobile:true,nav:{vibrate(){throw Error('disabled')}},storage});
+assert.equal(fails.hit(),false);assert.deepEqual(vibes,[48,23]);
+console.log('Hull and shield vibration pulses, user opt-out, and unsupported browser fallback passed.');

@@ -47,3 +47,37 @@ html[data-game-state="home"] #stage{visibility:hidden}
 main{touch-action:auto}#stage,#stage canvas,#controls button{touch-action:none}
 @media(pointer:coarse){#controls small b{display:none}}
 .launch h1{letter-spacing:-.091em;line-height:.79}
+
+/* The route board sits in the title panel rather than hiding the game behind menus. */
+.flight-plan{width:min(100%,480px);padding:11px 13px 12px;margin:0 0 15px;background:#102330db;border:1px solid #acffeb3b;border-radius:11px;backdrop-filter:blur(12px)}
+.plan-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;color:#e2f7ee;font-size:10px;letter-spacing:.13em}
+.plan-head span{color:#a4e5d7;font-size:9px;font-weight:750;text-align:right}
+.plan-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.plan-fields label{display:block;color:#bbd8d5;font-size:11px;font-weight:650;min-width:0}
+.plan-fields select{display:block;width:100%;min-height:40px;padding:7px 27px 7px 8px;font:700 13px/1.2 system-ui;color:#f2fff7;margin-top:4px;border:1px solid #bbe8e244;border-radius:7px;background:#102733 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m3 5 3 3 3-3' fill='none' stroke='%23a5eadb' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") right 8px center/12px no-repeat;appearance:none;cursor:pointer}
+.plan-fields select:focus-visible,.launch-secondary:focus-visible{outline:2px solid #abfff1;outline-offset:3px}
+.launch .flight-plan .plan-detail{margin:8px 0 0;font-size:12px;color:#d8efea;line-height:1.25;max-width:none;text-shadow:none}
+.launch .flight-plan .difficulty-tip{margin-top:4px;font-size:11px;color:#b6d6d2}
+.launch .flight-plan .plan-detail:empty{display:none}
+.launch-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+html:not([data-game-state=home]) .launch-actions{justify-content:center}
+.launch-secondary{background:#172e3edf;color:#def7ef;border:1px solid #c3eee559;border-radius:8px;min-height:44px;padding:10px 12px;font-size:13px;font-weight:750}.launch-secondary:hover{background:#214554}
+.flight-id{display:block;font-size:8px;font-weight:760;letter-spacing:.13em;color:#d3eae9;text-shadow:0 2px 7px #000;margin-bottom:2px}
+.upgrade-strip{position:absolute;top:max(74px,calc(env(safe-area-inset-top) + 54px));left:clamp(12px,4vw,58px);max-width:calc(50% - 80px);z-index:3;padding:5px 8px;border-radius:6px;background:#0b202bd6;border:1px solid #8bf7d753;color:#cff9e9;font-size:10px;font-weight:760;letter-spacing:.08em;text-shadow:0 1px 5px #09121c;pointer-events:none}
+html[data-game-state=home] .launch h1{font-size:clamp(64px,9.2vw,138px);margin-bottom:18px}
+@media(max-width:640px){
+ .overlay{padding-top:max(56px,calc(env(safe-area-inset-top) + 45px))}
+ html[data-game-state=home] .launch h1{font-size:clamp(56px,14vw,90px);margin-bottom:11px}
+ .flight-plan{padding:9px 10px;margin-bottom:11px}
+ .plan-fields select{min-height:42px;font-size:16px}
+ .launch .flight-plan .plan-detail{font-size:11px}
+ .upgrade-strip{top:auto;bottom:max(16px,env(safe-area-inset-bottom));max-width:calc(100% - 205px);font-size:9px}
+}
+@media(max-width:340px){.plan-fields{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.plan-fields select{padding-left:5px;font-size:14px}}
+@media(max-height:500px){html[data-game-state=home] .launch h1{font-size:48px}.launch .flight-plan .difficulty-tip{display:none}.launch .flight-plan .plan-detail{margin-top:5px}.launch h1{line-height:.82}}
+.haptics-setting{white-space:nowrap;font:700 10px/1.1 system-ui;color:#dcfff1;background:#102733;border:1px solid #bbe8e244;border-radius:5px;padding:5px 6px}.haptics-setting[aria-pressed=false]{color:#b7c6c8}
+.route-preview{display:grid;grid-template-columns:80px 1fr;gap:9px;align-items:center;margin-top:9px}
+.route-preview img{width:80px;height:49px;object-fit:cover;border-radius:6px;border:1px solid #a7ece24a;filter:saturate(.86) contrast(1.08)}
+.launch .route-preview .plan-detail{margin-top:0}.launch .route-preview .difficulty-tip{margin-top:4px}
+@media(max-width:640px){.route-preview{grid-template-columns:63px 1fr;gap:7px}.route-preview img{width:63px;height:45px}}
+@media(max-height:480px){.route-preview{grid-template-columns:1fr}.route-preview img{display:none}}

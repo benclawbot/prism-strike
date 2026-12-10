@@ -32,8 +32,8 @@ function pilot(m){
  if(m.charge===100&&(boss&&boss.y>.02||bad.length>=6))detonate(m);
  return {target:{x:pick,y:py},focus:!!boss};
 }
-function flight(seed=0x51e9c,agent=pilot){
- const m=createMission(seed),milestones=new Set(),phases=new Set(),kinds=new Set(),formations=new Set();let peak=0,level=1;
+function flight(seed=0x51e9c,agent=pilot,options={}){
+ const m=createMission(seed,options),milestones=new Set(),phases=new Set(),kinds=new Set(),formations=new Set();let peak=0,level=1;
  for(let i=0;i<120*170&&m.state==='play';i++){
   const cmd=agent(m);updateMission(m,cmd);milestones.add(m.wave);phases.add(m.bossPhase);level=Math.max(level,m.ship.power);
   if(i%18===0)for(const e of m.enemies){kinds.add(e.kind);formations.add(e.form);}
@@ -50,3 +50,33 @@ s=createMission();s.scheduled=14;
 for(let hit=0;hit<4;hit++){s.ship.inv=0;s.shots.push({x:s.ship.x,y:s.ship.y,vx:0,vy:0,kind:'enemy',age:0});updateMission(s,{});}
 assert.equal(s.state,'loss');assert.equal(s.hull,0);
 console.log('Determinism, movement/collision, pulse blast, graze, upgrade, boss phases, full mission and loss verified.');
+
+const {MISSIONS,DIFFICULTIES}=await import('../dist/strike-campaign.mjs');
+const encountered=new Set(),moves=new Set();
+for(const m of MISSIONS.slice(1)){
+ const r=flight(m.seed,pilot,{missionId:m.id,difficulty:'normal'});
+ console.log(m.title,r.m.state,r.m.time.toFixed(1),r.m.hull);
+ assert.equal(r.m.state,'win',m.title+' can be cleared with normal hull and damage');
+ assert(r.m.time<160);for(const k of r.kinds)encountered.add(k);for(const k of r.formations)moves.add(k);
+}
+for(const k of ['sniper','minelayer','dart','bulwark'])assert(encountered.has(k));
+for(const k of ['sightline','minefield','divepack','bastion'])assert(moves.has(k));
+const isolated=d=>{const w=createMission(123,{difficulty:d});w.scheduled=w.mission.formations.length;return w};
+const collect=(w,k)=>{w.pickups.push({x:w.ship.x,y:w.ship.y,kind:k,vx:0,age:0});updateMission(w);};
+for(const d of Object.keys(DIFFICULTIES)){const w=isolated(d);assert.equal(w.maxHull,DIFFICULTIES[d].hull);assert.equal(w.difficulty,d)}
+const q=isolated('normal');collect(q,'shield');q.shots.push({x:q.ship.x,y:q.ship.y,vx:0,vy:0,age:0,kind:'enemy'});updateMission(q);assert.equal(q.hull,4);assert.equal(q.ship.shield,0);
+q.hull=2;collect(q,'repair');assert.equal(q.hull,3);collect(q,'magnet');assert(q.ship.magnet>17);q.pickups.push({x:.8,y:.76,kind:'charge',vx:0,age:0});updateMission(q);assert(q.pickups[0].x<.8);collect(q,'missile');q.fireIn=0;updateMission(q);assert(q.shots.some(b=>b.style==='missile'));collect(q,'overdrive');q.fireIn=0;updateMission(q);assert(q.fireIn<.12);
+q.shots=[{x:.5,y:.4,vx:0,vy:0,kind:'heavy',style:'mine',age:1.9}];updateMission(q);assert.equal(q.shots.filter(b=>b.style==='shard').length,6);
+console.log('Extended campaign, new enemies, shield absorption, repairs, magnet attraction, missile fire, overdrive and mine bursts verified.');
+// Compare isolated, identical first encounters rather than inferring tuning from labels.
+function opening(difficulty){
+ const w=createMission(123,{difficulty});updateMission(w);
+ const foe=w.enemies[2];w.scheduled=w.mission.formations.length;w.enemies=[foe];w.ship.x=-.92;
+ w.ship.inv=10;w.fireIn=10;
+ while(!w.shots.some(b=>b.kind!=='player'))updateMission(w);
+ const bullet=w.shots.find(b=>b.kind!=='player');
+ return [foe.maxHp,Math.hypot(bullet.vx*.435,bullet.vy),foe.gun];
+}
+const openings=['easy','normal','hard','expert'].map(opening);
+for(let i=1;i<openings.length;i++){const [hp,speed,cooldown]=openings[i],prev=openings[i-1];assert(hp>prev[0]&&speed>prev[1]&&cooldown<prev[2]);}
+console.log('Difficulty changes verified in live encounters: armour, projectile velocity, volley interval.');

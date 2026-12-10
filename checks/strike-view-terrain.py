@@ -52,6 +52,21 @@ for cx,cy in [(120,174),(639,815),(52,655)]:
  for j in range(-27,28,6):slab(j,-.40,j+2,.40,(239,228,201,220))
  for i in range(6):
   bx=-17+i%3*10;by=7+i//3*5.5;slab(bx+1,by+1,bx+8,by+5,(36,54,50,150));slab(bx,by,bx+7,by+4,(154,157,144,255));slab(bx,by,bx+7,by+1.4,(202,192,157,215))
+# Fishing fleet and wakes in the open strait: a familiar object fixes the altitude scale.
+for cx,cy,scale,angle in [(392,348,1.08,.29),(438,393,.70,.24),(321,663,.86,-.85),(318,958,.65,-.47)]:
+ def v(a,b):return (cx+scale*(a*np.cos(angle)-b*np.sin(angle)),cy+scale*(a*np.sin(angle)+b*np.cos(angle)))
+ def patch(pts,color):d.polygon([v(a,b) for a,b in pts],fill=color)
+ for side in [-1,1]:
+  for off,alpha in [(0,105),(2,60)]:
+   d.line([v(side*(3+off),-7),v(side*(4+off),7),v(side*(9+off),23),v(side*(14+off),32)],fill=(151,208,204,alpha),width=1)
+ patch([(0,-16),(4,-9),(4,8),(2,12),(-3,12),(-4,7),(-4,-9)],(34,47,55,246))
+ patch([(0,-13),(3,-7),(3,8),(-3,8),(-3,-7)],(174,168,140,255))
+ patch([(-2,-7),(2,-7),(2,-1),(-2,-1)],(228,219,195,255))
+ patch([(-2,2),(2,2),(2,7),(-2,7)],(97,114,117,255))
+for cx,cy in [(119,160),(638,801),(49,640)]:
+ d.line([(cx+3,cy+1),(cx+9,cy+7)],fill=(29,39,48,164),width=3)
+ d.ellipse((cx-4,cy-4,cx+4,cy+4),fill=(82,98,99,250),outline=(46,60,62,255))
+ d.ellipse((cx-3,cy-3,cx+2,cy+1),fill=(189,192,169,245));d.point((cx-2,cy-2),fill=(237,219,181,255))
 dest=Path(__file__).resolve().parent.parent/'dist';im.save(dest/'strike-archipelago.webp',quality=93,method=5)
 # A separate, seamless upper deck drifting at a slightly different speed.
 N=[noise(r) for r in (62,24,10,4,1.9)]

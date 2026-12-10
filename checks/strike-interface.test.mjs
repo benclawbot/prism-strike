@@ -1,14 +1,15 @@
 // Exercise the real requestAnimationFrame/input controller without graphics or sound hardware.
 import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';import assert from 'node:assert/strict';
 const elements=new Map(),globalInputs={},local=new Map();let frame,frameState;
-const el=id=>{let u=elements.get(id);if(!u){const listeners={};u={id,tagName:'DIV',style:{},attrs:{},dataset:{},classList:{add(){},remove(){}},textContent:'',hidden:false,disabled:false,setAttribute(k,v){this.attrs[k]=v;},focus(){},setPointerCapture(){},addEventListener(k,f){listeners[k]=f},listeners,closest(){return null},getBoundingClientRect(){return {left:0,top:0,width:820,height:1000}}};elements.set(id,u)}return u};
-globalThis.document={documentElement:{dataset:{}},getElementById:el,hidden:false,addEventListener(){}};
+const el=id=>{let u=elements.get(id);if(!u){const listeners={};u={id,tagName:'DIV',style:{},attrs:{},dataset:{},classList:{add(){},remove(){}},textContent:'',value:'',children:[],replaceChildren(...c){this.children=c},hidden:false,disabled:false,setAttribute(k,v){this.attrs[k]=v;},focus(){},setPointerCapture(){},addEventListener(k,f){listeners[k]=f},listeners,closest(){return null},getBoundingClientRect(){return {left:0,top:0,width:820,height:1000}}};elements.set(id,u)}return u};
+globalThis.document={documentElement:{dataset:{}},getElementById:el,createElement:tag=>({tagName:tag.toUpperCase(),value:'',textContent:''}),hidden:false,addEventListener(){}};
 globalThis.localStorage={getItem:k=>local.get(k),setItem:(k,v)=>local.set(k,v)};
+const vibrations=[];Object.defineProperty(globalThis,'navigator',{configurable:true,value:{vibrate:ms=>{vibrations.push(ms);return true}}});
 globalThis.addEventListener=(kind,fn)=>globalInputs[kind]=fn;
 globalThis.requestAnimationFrame=f=>frame=f;globalThis.matchMedia=()=>({matches:true});
 const view={render:s=>frameState=s,fieldRect:()=>({left:0,top:0,width:820,height:1000})};globalThis.__strikeTestView=view;
 const here=path.resolve(path.dirname(new URL(import.meta.url).pathname),'../dist');
-let source=fs.readFileSync(path.join(here,'strike.mjs'),'utf8').replace("import {createView} from './strike-view.mjs';","const createView=()=>globalThis.__strikeTestView;").replace("'./strike-sim.mjs'",JSON.stringify(pathToFileURL(path.join(here,'strike-sim.mjs')).href)).replace("'./music.mjs'",JSON.stringify(pathToFileURL(path.join(here,'music.mjs')).href));
+let source=fs.readFileSync(path.join(here,'strike.mjs'),'utf8').replace("import {createView} from './strike-view.mjs';","const createView=()=>globalThis.__strikeTestView;").replace("'./strike-sim.mjs'",JSON.stringify(pathToFileURL(path.join(here,'strike-sim.mjs')).href)).replace(/"?\'\.\/(strike-campaign|strike-progress|strike-haptics|music)\.mjs\'"?/g,(_all,mod)=>JSON.stringify(pathToFileURL(path.join(here,mod+'.mjs')).href));
 await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 let time=performance.now()+5;const advance=(n=1)=>{while(n--)frame(time+=1000/60)};
 const press=(code,on=true)=>globalInputs[on?'keydown':'keyup']({code,preventDefault(){},target:el('game')});
@@ -22,6 +23,24 @@ el('focus').listeners.pointerdown(point(660,810));advance(2);assert.equal(frameS
 press('KeyX');advance(3);assert(frameState.launched===1&&frameState.pulseUntil>0);assert(el('special').disabled);
 press('Escape');advance(10);assert.equal(document.documentElement.dataset.gameState,'paused');let dist=frameState.distance;advance(25);assert.equal(frameState.distance,dist);el('start').onclick();advance(18);assert.equal(frameState.state,'play');assert(frameState.distance>dist);
 for(let i=0;i<60*150&&document.documentElement.dataset.gameState==='play';i++)advance();
-assert.equal(document.documentElement.dataset.gameState,'loss');assert.match(el('result').textContent,/KILLS/);
+assert.equal(document.documentElement.dataset.gameState,'loss');assert.match(el('result').textContent,/KILLS/);assert(vibrations.includes(48),'actual hull hits trigger phone vibration');
 el('start').onclick();advance(3);assert.equal(frameState.state,'play');assert.equal(frameState.hull,4);assert.equal(frameState.score,0);assert.equal(frameState.charge,100);
 console.log('Verified title → launch, keyboard and drag steering, focus, pulse discharge, pause/resume, time freeze, loss/results, and clean replay using actual frontend frame loop.');
+
+assert.equal(el('missionSelect').children.length,11);
+assert.equal(el('difficultySelect').children.length,4);
+el('missionMenu').onclick();assert.equal(document.documentElement.dataset.gameState,'home');
+el('missionSelect').value='11';el('missionSelect').onchange();
+el('difficultySelect').value='expert';el('difficultySelect').onchange();
+el('start').onclick();advance(4);
+assert.equal(frameState.state,'play');
+assert.equal(String(frameState.missionId),'11');
+assert.equal(frameState.difficulty,'expert');
+assert.match(el('flightId').textContent,/11.*EXPERT/);
+assert.match(el('wave').textContent,/FIRST CONTACT/);
+assert.equal(el('flightPlan').hidden,true);
+press('Escape');el('missionMenu').onclick();
+assert.equal(el('missionSelect').value,'11');
+assert.equal(el('difficultySelect').value,'expert');
+assert.equal(el('haptics').hidden,false);el('haptics').onclick();assert.equal(el('haptics').attrs['aria-pressed'],'false');
+console.log('Verified 11 selectable missions, four modes, and changing the simulation configuration from the flight plan.');

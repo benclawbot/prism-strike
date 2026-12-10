@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-game-state="home">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080f17">
-  <title>Prism Strike</title><meta name="description" content="A high-speed scrolling shooter above a storm-tossed ocean.">
+  <title>Prism Strike</title><meta name="description" content="An eleven-mission scrolling shooter with four difficulties, evolving weapons, and carrier battles.">
   <link rel="icon" type="image/svg+xml" href="./strike-icon.svg"><link rel="stylesheet" href="./strike.css">
 </head>
 <body>
@@ -13,17 +13,30 @@
     <div class="readouts"><div><span>SCORE</span><strong id="score">000000</strong></div><div><span>HULL</span><strong id="hull">◆◆◆◆</strong></div><div><span>CHAIN</span><strong id="combo">×1</strong></div><div class="weapon"><span>WEAPON</span><strong id="weapon">01</strong></div></div>
     <div class="actions"><button id="sound" type="button" aria-label="Enable sound" aria-pressed="false">Sound off</button><button id="pause" type="button" aria-label="Pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg></button></div>
   </header>
-  <div class="mission"><span id="wave">APPROACH</span><div class="mission-track"><i id="fill"></i></div>
-    <div id="bossHud" hidden><span>HELIOPHAGE CORE</span><div class="boss-track"><i id="bossFill"></i></div></div>
+  <div class="mission"><div class="flight-id" id="flightId" hidden></div><span id="wave">APPROACH</span><div class="mission-track"><i id="fill"></i></div>
+    <div id="bossHud" hidden><span id="bossName">HELIOPHAGE CORE</span><div class="boss-track"><i id="bossFill"></i></div></div>
   </div>
+  <div class="upgrade-strip" id="upgradeStrip" aria-label="Active upgrades" hidden></div>
   <div id="say" role="status" aria-live="polite"></div>
   <section id="overlay" class="overlay"><div class="keyart" aria-hidden="true"></div><div class="mist" aria-hidden="true"></div>
     <div class="launch">
       <div id="eyebrow" class="eyebrow">COASTAL INTERCEPT / 01</div>
       <h1 id="title">PRISM<br><em>STRIKE</em></h1>
       <p id="blurb">Break the fleet before its carrier climbs out of the storm.</p>
+      <section id="flightPlan" class="flight-plan" aria-label="Campaign settings">
+        <div class="plan-head"><strong>CAMPAIGN</strong><span id="clearCount">0 / 11 CLEARED</span><button id="haptics" class="haptics-setting" type="button" aria-pressed="true" hidden>Haptics on</button></div>
+        <div class="plan-fields">
+          <label for="missionSelect">Mission<select id="missionSelect"><option>01 · Breakwater</option></select></label>
+          <label for="difficultySelect">Difficulty<select id="difficultySelect"><option>Normal</option></select></label>
+        </div>
+        <div class="route-preview"><img id="missionPreview" src="./strike-archipelago.webp" alt="" width="80" height="52"><div><p class="plan-detail" id="missionDetail"></p><p class="plan-detail difficulty-tip" id="difficultyDetail"></p></div></div>
+      </section>
       <div id="result" hidden></div>
-      <button id="start" type="button" class="launch-button">Launch mission</button>
+      <div class="launch-actions">
+        <button id="start" type="button" class="launch-button">Launch mission</button>
+        <button id="nextMission" type="button" class="launch-secondary" hidden>Next mission</button>
+        <button id="missionMenu" type="button" class="launch-secondary" hidden>Mission select</button>
+      </div>
       <div class="manual" id="guide"><div><kbd>WASD</kbd> <span>Fly</span></div><div><kbd>SPACE</kbd> <span>Focus fire</span></div><div><kbd>X</kbd> <span>Pulse</span></div><div><kbd>ESC</kbd> <span>Pause</span></div></div>
       <p class="touch-guide">Drag to fly. Tap Pulse when charged.</p>
       <p id="record">BEST / 000000</p>
