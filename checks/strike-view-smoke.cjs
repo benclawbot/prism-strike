@@ -33,11 +33,16 @@ const root={get clientWidth(){return w},get clientHeight(){return h},append(el){
   // The high-detail maps are loaded on first visit. Verify the fallback and final art
   // produce different pixels after decoding, even with frozen simulation state.
   const fresh=createView(root);await fresh.ready;
-  for(const id of ['volcanic','glacier','night-city','atoll']){
+  for(const id of zones){
    const still={time:1,distance:1,state:'play',ship:{x:0,y:.8},mission:{theme:{id}}};
    fresh.render(still);const fallback=digest();await Promise.all(detailLoads);fresh.render(still);
    assert.notEqual(digest(),fallback,id+' detailed aerial photography blended into the live draw');
   }
   fresh.destroy();test.destroy();
- }console.log('Actual canvas rasterizer: 21 base images plus all four lazy high-detail textures loaded; all 11 environments and distinct aircraft, drops and ordnance verified at 390px and 850px.');
+  if(narrow){global.devicePixelRatio=3;const retina=createView(root);await retina.ready;
+   const dock={...clean,mission:{theme:{id:'shipyard'}}};retina.render(dock);await Promise.all(detailLoads);retina.render(dock);
+   assert.equal(canvas.width,w*2,'phone uses crisp 2x backbuffer, capped for GPU budget');assert.equal(canvas.height,h*2);
+   retina.destroy();global.devicePixelRatio=1;
+  }
+ }console.log('Actual canvas rasterizer: 21 base images plus all eleven lazy high-detail textures loaded; all 11 environments and distinct aircraft, drops and ordnance verified at 390px and 850px.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

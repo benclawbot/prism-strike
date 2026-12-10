@@ -81,3 +81,11 @@ html[data-game-state=home] .launch h1{font-size:clamp(64px,9.2vw,138px);margin-b
 .launch .route-preview .plan-detail{margin-top:0}.launch .route-preview .difficulty-tip{margin-top:4px}
 @media(max-width:640px){.route-preview{grid-template-columns:63px 1fr;gap:7px}.route-preview img{width:63px;height:45px}}
 @media(max-height:480px){.route-preview{grid-template-columns:1fr}.route-preview img{display:none}}
+.flight-sector{display:block;font-weight:820;font-size:11px;letter-spacing:.095em;color:#e5fff8;text-shadow:0 1px 7px #03070a;margin:2px 0 0}
+.mission>#wave{font-size:8px;font-weight:720;letter-spacing:.11em;color:#bdd8dc}
+#say{line-height:1.2;text-wrap:balance;padding:1px 3px;box-shadow:none}
+@media (pointer:coarse) and (max-width:640px){
+ #controls{gap:6px}#controls button{min-height:49px;padding:6px 11px;font-size:12px;background:#101d28d9}
+ #controls strong{font-size:15px}#controls svg{width:16px;height:16px}
+ .upgrade-strip{background:#0e212bcb;text-shadow:none}
+}

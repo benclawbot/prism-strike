@@ -30,8 +30,8 @@ function plan(){
  if(difficultySelect)difficultySelect.value=d.id;
  text('clearCount',clears(profile,MISSIONS,d.id)+' / '+MISSIONS.length+' CLEARED');
  const thumb=$('missionPreview');
- const detail=['volcanic','glacier','night-city','atoll'].includes(m.themeId);
- const map='./strike-'+(m.themeId==='archipelago'?'archipelago':(detail?'detail-':'zone-')+m.themeId)+'.webp';
+ const detail=['archipelago','arctic','desert','night-city','volcanic','monsoon','atoll','glacier','shipyard','aurora','eclipse'].includes(m.themeId);
+ const map='./strike-'+(detail?'detail-'+m.themeId:m.themeId==='archipelago'?'archipelago':'zone-'+m.themeId)+'.webp';
  if(thumb&&thumb.getAttribute?.('src')!==map)thumb.setAttribute('src',map);
  text('missionDetail',m.description);
  text('difficultyDetail',d.description);
@@ -88,6 +88,7 @@ function hud(){
  text('wave',mode==='home'?'APPROACH':m.bossSpawned?upper(current.bossTitle)+' · PHASE '+(m.bossPhase||1):upper(missionWave));
  text('bossName',upper(current.bossTitle)+' CORE');
  text('flightId','MISSION '+pad(current.id)+' / '+MISSIONS.length+' · '+upper(currentDifficulty.label));
+ text('flightSector',upper(current.title));hidden('flightSector',mode==='home');
  hidden('flightId',mode==='home');
  pct('fill',m.progress);pct('specialFill',m.charge/100);hidden('bossHud',!m.bossSpawned||!['play','paused'].includes(mode));pct('bossFill',m.bossHP);
  const ready=m.charge>=99.999;const b=$('special');if(b){b.disabled=!ready||mode!=='play';b.dataset.ready=String(ready);b.setAttribute('aria-label',ready?'Discharge pulse: clear incoming fire':'Pulse charging '+Math.floor(m.charge)+' percent');}

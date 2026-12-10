@@ -13,7 +13,7 @@
     <div class="readouts"><div><span>SCORE</span><strong id="score">000000</strong></div><div><span>HULL</span><strong id="hull">◆◆◆◆</strong></div><div><span>CHAIN</span><strong id="combo">×1</strong></div><div class="weapon"><span>WEAPON</span><strong id="weapon">01</strong></div></div>
     <div class="actions"><button id="sound" type="button" aria-label="Enable sound" aria-pressed="false">Sound off</button><button id="pause" type="button" aria-label="Pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg></button></div>
   </header>
-  <div class="mission"><div class="flight-id" id="flightId" hidden></div><span id="wave">APPROACH</span><div class="mission-track"><i id="fill"></i></div>
+  <div class="mission"><div class="flight-id" id="flightId" hidden></div><div class="flight-sector" id="flightSector" hidden></div><span id="wave">APPROACH</span><div class="mission-track"><i id="fill"></i></div>
     <div id="bossHud" hidden><span id="bossName">HELIOPHAGE CORE</span><div class="boss-track"><i id="bossFill"></i></div></div>
   </div>
   <div class="upgrade-strip" id="upgradeStrip" aria-label="Active upgrades" hidden></div>
@@ -29,7 +29,7 @@
           <label for="missionSelect">Mission<select id="missionSelect"><option>01 · Breakwater</option></select></label>
           <label for="difficultySelect">Difficulty<select id="difficultySelect"><option>Normal</option></select></label>
         </div>
-        <div class="route-preview"><img id="missionPreview" src="./strike-archipelago.webp" alt="" width="80" height="52"><div><p class="plan-detail" id="missionDetail"></p><p class="plan-detail difficulty-tip" id="difficultyDetail"></p></div></div>
+        <div class="route-preview"><img id="missionPreview" src="./strike-detail-archipelago.webp" alt="" width="80" height="52"><div><p class="plan-detail" id="missionDetail"></p><p class="plan-detail difficulty-tip" id="difficultyDetail"></p></div></div>
       </section>
       <div id="result" hidden></div>
       <div class="launch-actions">

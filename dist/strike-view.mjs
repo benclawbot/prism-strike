@@ -4,7 +4,7 @@ const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),mod=(n,d)=>((n%d)+d)%d;
 const hash=(n)=>{const t=Math.sin(n*127.1+311.7)*43758.5453;return t-Math.floor(t)};
 const file=n=>new URL('./strike-'+n,import.meta.url).href;
 const zones=['archipelago','arctic','desert','night-city','volcanic','monsoon','atoll','glacier','shipyard','aurora','eclipse'];
-const detailZones=new Set(['volcanic','glacier','night-city','atoll']);
+const detailZones=new Set(zones);
 const craftWidth={player:.104,scout:.097,wing:.115,heavy:.166,dart:.081,sniper:.14,minelayer:.148,bulwark:.17,boss:.34};
 const defaultAR={player:.845,scout:.64,wing:.92,heavy:.97,dart:1.15,sniper:.91,minelayer:.63,bulwark:.66,boss:.675};
 const pos=(c,x,y)=>{c.beginPath();c.moveTo(x,y)};
@@ -18,7 +18,7 @@ function path(c,arr,col,width){c.beginPath();arr.forEach(([x,y],i)=>i?c.lineTo(x
 const seaVert=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.999,1.);}`;
 const seaFrag=`
 precision highp float;varying vec2 vUv;
-uniform sampler2D detail;uniform float hasDetail;uniform sampler2D chart;uniform sampler2D vapor;uniform vec2 size;uniform float clockT;uniform float offset;uniform float tile;uniform float pan;uniform float danger;uniform float zone;
+uniform sampler2D detail;uniform float hasDetail;uniform vec2 routeSize;uniform sampler2D chart;uniform sampler2D vapor;uniform vec2 size;uniform float clockT;uniform float offset;uniform float tile;uniform float pan;uniform float danger;uniform float zone;
 float wave(vec2 p,float t){
  return sin(p.x*1.37+p.y*2.28+t*1.18+.53*sin(p.x*.73-t*.62))*.53+
         sin(p.y*4.36+p.x*1.64-t*.94+.68*sin(p.y*1.11+t*.4))*.29+
@@ -26,20 +26,22 @@ float wave(vec2 p,float t){
 }
 void main(){
  vec2 pix=vec2(vUv.x,1.-vUv.y)*size;vec2 uv=vec2((pix.x-size.x*.5+pan)/tile+.5,(pix.y-offset)/(tile*1.384615));
- vec2 puv=vec2(uv.x,1.-uv.y);vec3 original=texture2D(chart,puv).rgb;
- float water=smoothstep(.008,.095,original.b-original.r)*smoothstep(.04,.38,original.b);
- if(zone>.5 && !(zone>5.5 && zone<6.5))water*=.05;
- vec2 wind=uv*90.;float face=wave(wind,clockT);float crest=pow(max(0.,face),6.);
- vec2 bend=vec2(wave(wind+.31,clockT),face)*.00065*water;
- vec3 col=texture2D(chart,puv+bend).rgb+water*crest*vec3(.066,.13,.145);
+ vec2 puv=vec2(uv.x,1.-uv.y);vec3 original=vec3(0.),col=vec3(0.);
+ if(hasDetail<.5){
+  original=texture2D(chart,puv).rgb;
+  float water=smoothstep(.008,.095,original.b-original.r)*smoothstep(.04,.38,original.b);
+  if(zone>.5 && !(zone>5.5 && zone<6.5))water*=.05;
+  vec2 wind=uv*90.;float face=wave(wind,clockT);float crest=pow(max(0.,face),6.);
+  vec2 bend=vec2(wave(wind+.31,clockT),face)*.00065*water;
+  col=texture2D(chart,puv+bend).rgb+water*crest*vec3(.066,.13,.145);
+ }
  if(hasDetail>.5){
-  // Mirrored pixel edges never jump at a tile boundary. Close-up imagery sits in the
-  // same world space as the chart, so terrain doesn't slide underneath the fleet.
-  vec2 dUV=vec2(uv.x-.19,1.-uv.y*1.384615)*1.38;
+  // No mirror axes and no per-frame collage: sample the same edge-joined aerial strip as Canvas.
+  vec2 dUV=vec2((pix.x-size.x*.5+pan)/routeSize.x+.52,1.-((pix.y-offset)/routeSize.y+.13));
   vec3 rock=texture2D(detail,dUV).rgb;
   float l=dot(rock,vec3(.2126,.7152,.0722));
   float diffuse=clamp(.95+dot(rock-texture2D(detail,dUV+vec2(.002,-.001)).rgb,vec3(.5,.7,.34)),.88,1.11);
-  col=mix(col,rock*diffuse, .78+.09*sin(uv.x*7.+uv.y*4.));
+  col=rock*diffuse*.92; // The photographic map replaces all proxy structures in the old chart.
   if(zone==4.)col+=vec3(.05,.018,.005)*smoothstep(.20,.7,rock.r-rock.b)*(.55+.45*sin(clockT*1.6+l*9.));
  }
  vec2 cloudUV=vec2(uv.x*.81-.14+clockT*.0017,1.-pix.y/(tile*1.60)+offset/(tile*.93)+clockT*.0013);
@@ -52,7 +54,7 @@ void main(){
    float aur=.5+.5*sin(uv.x*11.+sin(uv.y*7.+clockT*.16)*1.4+clockT*.23);
    col+=vec3(.012,.095,.069)*pow(aur,5.)*(.45+.55*clouds.a);
   }else if(zone==4.){
-   float heatMask=smoothstep(.08,.42,original.r-original.b);
+   float heatMask=smoothstep(.08,.42,original.r-original.b)*(1.-hasDetail);
    col+=vec3(.16,.039,.007)*heatMask*(.5+.5*sin(clockT*2.3+uv.x*21.+uv.y*29.));
   }else if(zone==10.){
    float corona=pow(max(0.,.5+.5*sin(uv.x*4.+uv.y*3.+clockT*.15)),6.);
@@ -66,56 +68,113 @@ void main(){
  float highCloud=texture2D(vapor,cloudUV*.58+vec2(.31,-clockT*.0007)).a;
  float sunBreak=.97+.045*sin(uv.x*4.1+uv.y*2.7+clockT*.08);
  col*=sunBreak*(1.-shadows*.22-highCloud*.095);
- col=mix(col,clouds.rgb,clouds.a*.34);
+ col=mix(col,clouds.rgb,clouds.a*(hasDetail>.5?(zone==5.?.125:.06):.34));
  float fringe=smoothstep(.32,.8,abs(vUv.x-.5));col*=1.-fringe*.10;
  float heat=danger*.035;col+=vec3(heat,heat*.2,0.);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
 }`;
+// Join the two boundary strips at their least-visible color boundary. Original features
+// in the interior remain untouched. Unlike mirrored wrapping, this does not produce
+// duplicated, nose-to-nose ships or matching pairs of mountains on a scrolling route.
+function quiltRoute(image){
+ const n=(w,h)=>{const v=document.createElement('canvas');v.width=w;v.height=h;return v};
+ const source=n(image.naturalWidth||image.width,image.naturalHeight||image.height);
+ const ctx=source.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);
+ function join(src,vert){
+  const w=src.width,h=src.height,max=vert?h:w,rows=vert?w:h;
+  const band=Math.max(4,Math.min(84,Math.round(max*.12))),span=max-band;
+  const g=src.getContext('2d',{willReadFrequently:true}),bw=vert?w:band,bh=vert?band:h;
+  const base=g.getImageData(0,0,bw,bh),a=base.data,b=g.getImageData(vert?0:span,vert?span:0,bw,bh).data;
+  const idx=(i,j)=>4*(vert?i*rows+j:j*band+i),trace=new Int8Array(rows*band);
+  let prev=new Float32Array(band),cur=new Float32Array(band);
+  for(let j=0;j<rows;j++){
+   for(let i=0;i<band;i++){const k=idx(i,j),dr=a[k]-b[k],dg=a[k+1]-b[k+1],db=a[k+2]-b[k+2];
+    let which=0,best=prev[i];
+    if(i>1&&prev[i-1]+2<best){which=-1;best=prev[i-1]+2}
+    if(i<band-2&&prev[i+1]+2<best){which=1;best=prev[i+1]+2}
+    trace[j*band+i]=which;cur[i]=best+Math.abs(dr)*.28+Math.abs(dg)*.54+Math.abs(db)*.18+(i<3||i>band-4?300:0);
+   }const temp=prev;prev=cur;cur=temp;
+  }
+  let cut=0;for(let i=1;i<band;i++)if(prev[i]<prev[cut])cut=i;
+  for(let j=rows-1;j>=0;j--){for(let i=0;i<band;i++){const k=idx(i,j);
+    // Water, night sky and ice fields have slow exposure changes; feather these
+    // low-contrast boundaries broadly, but retain a clean cut through structures.
+    const water=a[k+2]>a[k]+3&&b[k+2]>b[k]+3&&a[k+1]>=a[k]&&b[k+1]>=b[k];
+    const feather=Math.max(1,Math.min(water?band*.39:3,cut+1,band-cut));
+    const f=clamp((cut-i+feather)/(2*feather));if(f<=0)continue;
+    for(let idx=0;idx<3;idx++)a[k+idx]=a[k+idx]*(1-f)+b[k+idx]*f;}
+   cut+=trace[j*band+cut];
+  }
+  const out=n(vert?w:span,vert?span:h),outg=out.getContext('2d',{willReadFrequently:true});outg.drawImage(src,0,0);outg.putImageData(base,0,0);return out;
+ }
+ // Lay two different flight headings into one long route. The second pass places
+ // familiar landmarks on the opposite bank, with a small lateral phase change.
+ // Both joins are quilted (not mirrored); perspective and native proportions survive.
+ const base=join(source,false),w=base.width,h=base.height,stack=n(w,h*2),sg=stack.getContext('2d',{willReadFrequently:true});
+ sg.drawImage(base,0,0);sg.save();sg.translate(w+Math.round(w*.037),2*h);sg.rotate(Math.PI);
+ sg.drawImage(base,0,0);sg.drawImage(base,w,0);sg.restore();
+ const first=join(stack,true),pivot=h,turn=n(w,first.height),tg=turn.getContext('2d',{willReadFrequently:true});
+ tg.drawImage(first,0,pivot,w,first.height-pivot,0,0,w,first.height-pivot);
+ tg.drawImage(first,0,0,w,pivot,0,first.height-pivot,w,pivot);
+ const output=join(turn,true);output.routePanelRatio=(source.height/source.width);return output;
+}
 function svgPrep(){
  const imgs={},promises=[];for(const [id,ext] of Object.entries({archipelago:'webp',clouds:'webp',player:'png',scout:'png',wing:'png',heavy:'png',boss:'png',dart:'png',sniper:'png',minelayer:'png',bulwark:'png',...Object.fromEntries(zones.slice(1).map(z=>['zone-'+z,'webp']))})){
   const im=new Image();const pr=new Promise(resolve=>{im.onload=()=>{imgs[id]=im;resolve(true)};im.onerror=()=>resolve(false)});im.src=file(id+'.'+ext);promises.push(pr);
  }
- const requested=new Set();
+ const requested=new Set(),loaded=[];
  function detailFor(zone){const id='detail-'+zone;if(detailZones.has(zone)&&!requested.has(id)){
-   requested.add(id);const im=new Image();im.onload=()=>{imgs[id]=im};im.onerror=()=>{};im.src=file(id+'.webp');
+   requested.add(id);const im=new Image();im.onload=()=>{try{imgs[id]=quiltRoute(im)}catch{imgs[id]=im}loaded.push(id);
+    if(loaded.length>3){const oldest=loaded.shift();delete imgs[oldest];requested.delete(oldest);}
+   };im.onerror=()=>{};im.src=file(id+'.webp');
   }return imgs[id];}
  return {imgs,detailFor,ready:Promise.all(promises)};
 }
+const routeWidth=(w,h,im)=>{
+ // Square routes are composed with terrain on the flanks. A cover-style zoom would
+ // crop off every reef, rooftop or lava fissure on a tall phone, leaving only water.
+ const ratio=im.routePanelRatio||im.height/im.width;
+ if(w/h<.85&&ratio<1.18)return w*1.19;
+ return Math.max(Math.min(w,h*1.08)*1.22,Math.min(h*1.03/ratio,w*1.69));
+};
 function webgl(root,art){
  const el=document.createElement('canvas'),context=el.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(!context)return null;
  const renderer=new T.WebGLRenderer({canvas:el,context,alpha:false,antialias:false});renderer.outputColorSpace=T.SRGBColorSpace;
  el.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';el.setAttribute('aria-hidden','true');root.append(el);
  const cam=new T.OrthographicCamera(-1,1,1,-1,.1,100);cam.position.z=10;
  const scene=new T.Scene(),bg=new T.Scene(),tex={},mats={},pool={},taken={};
- const uniforms={detail:{value:null},hasDetail:{value:0},chart:{value:null},vapor:{value:null},size:{value:new T.Vector2()},clockT:{value:0},offset:{value:0},tile:{value:1},pan:{value:0},danger:{value:0},zone:{value:0}};
+ const uniforms={detail:{value:null},hasDetail:{value:0},routeSize:{value:new T.Vector2(1,1)},chart:{value:null},vapor:{value:null},size:{value:new T.Vector2()},clockT:{value:0},offset:{value:0},tile:{value:1},pan:{value:0},danger:{value:0},zone:{value:0}};
  const sea=new T.ShaderMaterial({uniforms,vertexShader:seaVert,fragmentShader:seaFrag,depthTest:false,depthWrite:false});const quad=new T.Mesh(new T.PlaneGeometry(2,2),sea);quad.frustumCulled=false;bg.add(quad);
- let ok=false,alive=true,width=0,height=0;
+ const detailKeys=[];let ok=false,alive=true,width=0,height=0;
  function load(){for(const [k,img] of Object.entries(art.imgs)){if(k.startsWith('detail-'))continue;const t=tex[k]=new T.Texture(img);t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;
  if(k==='archipelago'||k==='clouds'||k.startsWith('zone-')){t.wrapS=t.wrapT=T.RepeatWrapping;}else{t.minFilter=T.LinearMipmapLinearFilter;pool[k]=[];taken[k]=0;}}
  uniforms.chart.value=tex.archipelago;uniforms.vapor.value=tex.clouds;ok=!!tex.archipelago&&!!tex.clouds&&!!tex.player;}
  art.ready.then(load);el.addEventListener('webglcontextlost',e=>{e.preventDefault();alive=false;el.style.display='none';});
  return {
   frame(W,H,dpr,t,scroll,tile,pan,danger,z){
-   if(!alive||!ok)return false;if(width!==W||height!==H){width=W;height=H;renderer.setPixelRatio(Math.min(1.5,dpr));renderer.setSize(W,H,false);cam.left=-W/2;cam.right=W/2;cam.top=H/2;cam.bottom=-H/2;cam.updateProjectionMatrix()}
+   if(!alive||!ok)return false;if(width!==W||height!==H){width=W;height=H;renderer.setPixelRatio(Math.min(W<640?2:1.55,dpr));renderer.setSize(W,H,false);cam.left=-W/2;cam.right=W/2;cam.top=H/2;cam.bottom=-H/2;cam.updateProjectionMatrix()}
    uniforms.size.value.set(W,H);uniforms.clockT.value=t;uniforms.offset.value=scroll;uniforms.tile.value=tile;uniforms.pan.value=pan;uniforms.danger.value=danger;
    uniforms.zone.value=z;uniforms.chart.value=tex['zone-'+zones[z]]||tex.archipelago;
-   const key='detail-'+zones[z],di=art.detailFor(zones[z]);if(di&&!tex[key]){const m=tex[key]=new T.Texture(di);m.colorSpace=T.SRGBColorSpace;m.wrapS=m.wrapT=T.MirroredRepeatWrapping;m.needsUpdate=true;}
-   uniforms.detail.value=tex[key]||tex.archipelago;uniforms.hasDetail.value=tex[key]?1:0;
+   const key='detail-'+zones[z],di=art.detailFor(zones[z]);if(di&&!tex[key]){const m=tex[key]=new T.Texture(di);m.colorSpace=T.SRGBColorSpace;m.wrapS=m.wrapT=T.RepeatWrapping;m.needsUpdate=true;
+    detailKeys.push(key);if(detailKeys.length>3){const first=detailKeys.shift();tex[first]?.dispose();delete tex[first];}
+   }
+   uniforms.detail.value=tex[key]||tex.archipelago;uniforms.hasDetail.value=tex[key]?1:0;if(di){const tw=routeWidth(W,H,di);uniforms.routeSize.value.set(tw,tw*di.height/di.width);}
    for(const k of Object.keys(taken))taken[k]=0;
    renderer.autoClear=true;renderer.render(bg,cam);renderer.autoClear=false;renderer.clearDepth();return true;
   },
   sprite(k,x,y,w,h,angle,alpha,hit){
    if(!pool[k])return;const i=taken[k]++;let a=pool[k][i];if(!a){const m=new T.SpriteMaterial({map:tex[k],transparent:true,depthTest:false,depthWrite:false});a=new T.Sprite(m);pool[k].push(a);scene.add(a);
     const shade=new T.Sprite(new T.SpriteMaterial({map:tex[k],color:0x071221,transparent:true,depthTest:false,depthWrite:false}));shade.renderOrder=-2;scene.add(shade);a.userData.groundShadow=shade;}
-   a.visible=true;const sh=a.userData.groundShadow;sh.visible=true;sh.material.opacity=alpha*(k==='boss'?.28:.23);sh.material.rotation=-angle;
-   sh.position.set(x-width/2+w*.13,height/2-y-h*.17,0);sh.scale.set(w*.93,h*.93,1);
+   a.visible=true;const sh=a.userData.groundShadow;sh.visible=true;sh.material.opacity=alpha*(k==='boss'?.32:.31);sh.material.rotation=-angle;
+   sh.position.set(x-width/2+w*.076,height/2-y-h*.105,0);sh.scale.set(w*.93,h*.93,1);
    a.material.rotation=-angle;a.material.opacity=alpha;
    // A short additive hit tint makes a direct cannon strike readable without swapping models.
    a.material.color.setRGB(1+hit*.8,1+hit*.4,1+hit*.25);a.position.set(x-width/2,height/2-y,0);a.scale.set(w,h,1);a.renderOrder=k==='player'?2:k==='boss'?0:1;
   },
   done(){for(const k of Object.keys(pool))for(let i=taken[k];i<pool[k].length;i++){pool[k][i].visible=false;pool[k][i].userData.groundShadow.visible=false;}renderer.render(scene,cam)},
-  destroy(){alive=false;renderer.dispose();el.remove();}
+  destroy(){alive=false;for(const spriteList of Object.values(pool))for(const item of spriteList){item.material.dispose();item.userData.groundShadow.material.dispose();}
+   for(const m of Object.values(tex))m.dispose();sea.dispose();quad.geometry.dispose();renderer.dispose();el.remove();}
  };
 }
 export function createView(container){
@@ -137,8 +196,8 @@ export function createView(container){
    }c.restore();
   }
  }
- function size(){W=container.clientWidth||innerWidth;H=container.clientHeight||innerHeight;fw=Math.min(W,H*1.08);left=(W-fw)*.5;dpr=Math.min(devicePixelRatio||1,1.6);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
- size();addEventListener('resize',size);if(typeof ResizeObserver!=='undefined')new ResizeObserver(size).observe(container);
+ function size(){W=container.clientWidth||innerWidth;H=container.clientHeight||innerHeight;fw=Math.min(W,H*1.08);left=(W-fw)*.5;dpr=Math.min(devicePixelRatio||1,W<640?2:1.6);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+ size();addEventListener('resize',size);const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(size):null;observer?.observe(container);
  const fieldRect=()=>{const b=container.getBoundingClientRect();return {left:b.left+left,top:b.top,width:fw,height:H}};
  const X=v=>W*.5+v*fw*.5,Y=v=>v*H;
  function tiled(img,tileW,tileH,startX,startY,alpha=1){
@@ -146,26 +205,26 @@ export function createView(container){
   let xx=mod(startX,tileW)-tileW,yy=mod(startY,tileH)-tileH;
   for(let j=yy;j<H;j+=tileH)for(let i=xx;i<W;i+=tileW)c.drawImage(img,Math.floor(i),Math.floor(j),Math.ceil(tileW+1),Math.ceil(tileH+1));c.restore();
  }
- function mirrored(img,step,sx,sy,alpha){
-  if(!img)return;c.save();c.globalAlpha=alpha;
-  const startX=Math.floor(-sx/step),startY=Math.floor(-sy/step);
-  for(let j=startY;sy+j*step<H;j++)for(let i=startX;sx+i*step<W;i++){
-   const flipX=i%2!==0,flipY=j%2!==0;c.save();c.translate(sx+(i+(flipX?1:0))*step,sy+(j+(flipY?1:0))*step);
-   c.scale(flipX?-1:1,flipY?-1:1);c.drawImage(img,-.35,-.35,step+.7,step+.7);c.restore();
-  }c.restore();
- }
  function water(time,scroll,tile,z){
-  const chart=A.imgs['zone-'+zones[z]]||A.imgs.archipelago;
-  if(chart)tiled(chart,tile,tile*1.384615,W/2-tile/2-pan,scroll);
+  const di=A.detailFor(zones[z]),chart=A.imgs['zone-'+zones[z]]||A.imgs.archipelago;
+  if(di){const rw=routeWidth(W,H,di),rh=rw*di.height/di.width;tiled(di,rw,rh,W*.5-rw*.52-pan,scroll-rh*.13);c.fillStyle='rgba(10,15,25,.048)';c.fillRect(0,0,W,H);}
+  else if(chart)tiled(chart,tile,tile*1.384615,W/2-tile/2-pan,scroll);
   else{const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#325973');g.addColorStop(.6,'#174c64');g.addColorStop(1,'#0a283f');c.fillStyle=g;c.fillRect(0,0,W,H)}
-  const di=A.detailFor(zones[z]);if(di)mirrored(di,tile/1.38,W/2-tile*.31-pan,scroll,.80);
   // A restrained, moving layer of wind ripples sells altitude without obscuring bullets.
-  c.lineCap='round';for(let i=0;i<(z===0||z===6?65:0);i++){const u=hash(i+672),v=hash(i+315);const xx=mod(u*W+Math.sin(i+time*.16)*4-pan,W),yy=mod(v*H+scroll*.84,H);
+  c.lineCap='round';for(let i=0;i<(!di&&(z===0||z===6)?65:0);i++){const u=hash(i+672),v=hash(i+315);const xx=mod(u*W+Math.sin(i+time*.16)*4-pan,W),yy=mod(v*H+scroll*.84,H);
     const a=.08+.09*Math.max(0,Math.sin(time*1.7+i));path(c,[[xx-4,yy+1],[xx+5,yy],[xx+13,yy-1]],'rgba(163,225,228,'+a+')',.8);}
-  if(z===3||z===4||z===8){const light=c.createLinearGradient(0,H*.05,W,H*.97);light.addColorStop(0,'rgba(166,188,218,.065)');light.addColorStop(.6,'rgba(61,76,113,0)');light.addColorStop(1,'rgba(13,20,34,.09)');c.fillStyle=light;c.fillRect(0,0,W,H);}
-  const ct=tile*1.26;tiled(A.imgs.clouds,ct,ct*1.384615,W*.3-ct*.5-pan*.82-time*1.1,scroll*1.48,z===0?.30:z===5?.49:z===1||z===6?.23:.08);
+  if(!di&&(z===3||z===4||z===8)){const light=c.createLinearGradient(0,H*.05,W,H*.97);light.addColorStop(0,'rgba(166,188,218,.065)');light.addColorStop(.6,'rgba(61,76,113,0)');light.addColorStop(1,'rgba(13,20,34,.09)');c.fillStyle=light;c.fillRect(0,0,W,H);}
+  const ct=tile*1.26;tiled(A.imgs.clouds,ct,ct*1.384615,W*.3-ct*.5-pan*.82-time*1.1,scroll*1.48,di?(z===5?.16:.034):z===0?.30:z===5?.49:z===1||z===6?.23:.08);
  }
  function outline(k,x,y,w,h,angle){c.save();c.translate(x,y);c.rotate(angle+(k==='player'?0:Math.PI));poly(c,[[0,-h*.5],[w*.11,-h*.1],[w*.49,h*.19],[w*.46,h*.35],[w*.16,h*.24],[0,h*.47],[-w*.16,h*.24],[-w*.46,h*.35],[-w*.49,h*.19],[-w*.11,-h*.1]],k==='player'?'#d2e4df':'#c98b82');c.restore()}
+ // Treat painted sprites as little models, not rectangular UI icons. Fit the
+ // native silhouette to each class envelope without stretching its fuselage.
+ function craftSize(k){
+  const img=A.imgs[k],ar=img?(img.height/img.width):(defaultAR[k]||.82);
+  const env=(craftWidth[k]||.10)*fw;
+  const maxH=k==='boss'?Math.min(fw*.245,H*.225):Math.min(env*Math.max(1.1,(defaultAR[k]||.82)*1.14),H*.16);
+  const w=Math.min(env,maxH/ar);return [w,w*ar];
+ }
  function actor(k,x,y,w,h,a,alpha=1,hit=0){
   const img=A.imgs[k];if(usedGPU&&img){gpu.sprite(k,x,y,w,h,a,alpha,hit);return}
   c.save();c.translate(x,y);c.rotate(a);c.globalAlpha=alpha;
@@ -232,9 +291,9 @@ export function createView(container){
   const rawTheme=s.theme??s.mission?.theme, z=Math.max(0,zones.indexOf(typeof rawTheme==='string'?rawTheme:rawTheme?.id));
   usedGPU=!!gpu?.frame(W,H,dpr,t,scroll,tile,pan,s.danger||0,z);if(!usedGPU)water(t,scroll,tile,z);
   // Parallax particles give each atmosphere motion, without camouflaging ordnance.
-  if([1,2,4,5,7,10].includes(z)){const rain=z===5,ash=z===4,snow=z===1||z===7; c.save();
-   for(let i=0;i<(rain?50:20);i++){const v=hash(i+28),xx=mod(hash(i+18)*W-pan*.7+t*(rain?-63:snow?12:7),W), yy=mod(hash(i+810)*H+scroll*.13+t*(rain?270:ash?-17:11)*(v+.6),H);
-    if(rain)path(c,[[xx,yy],[xx-3,yy+13]],'rgba(185,216,232,.21)',.8);
+  if([1,4,5,7].includes(z)){const rain=z===5,ash=z===4,snow=z===1||z===7; c.save();
+   for(let i=0;i<(rain?30:11);i++){const v=hash(i+28),xx=mod(hash(i+18)*W-pan*.7+t*(rain?-63:snow?12:7),W), yy=mod(hash(i+810)*H+scroll*.13+t*(rain?270:ash?-17:11)*(v+.6),H);
+    if(rain)path(c,[[xx,yy],[xx-3,yy+13]],'rgba(185,216,232,.15)',.8);
     else circle(c,xx,yy,.55+v*.7,ash?'rgba(255,187,123,.47)':snow?'rgba(230,251,255,.43)':'rgba(225,207,179,.38)');
    }c.restore();
   }
@@ -248,7 +307,7 @@ export function createView(container){
   const enemies=s.enemies||[],shots=s.shots||[],pickups=s.pickups||[],fx=s.fx||[];
   // Engine trails and target telegraphs sit beneath the ships in Canvas mode;
   // on WebGL these transparent glows are faint enough to read over the sprite layer.
-  for(const e of enemies){if(e.age<0||e.dead||e.y<-.25||e.y>1.2)continue;const k=e.kind,x=X(e.x),y=Y(e.y),w=(craftWidth[k]||.10)*fw,h=k==='boss'?Math.min(w*.59,H*.22):w*(defaultAR[k]||.8),a=-(e.angle||0)*.66;
+  for(const e of enemies){if(e.age<0||e.dead||e.y<-.25||e.y>1.2)continue;const k=e.kind,x=X(e.x),y=Y(e.y),[w,h]=craftSize(k),a=-(e.angle||0)*.66;
    exhaust(x,y-h*.37,w,t,true);
    actor(k,x,y,w,h,a,1,clamp((e.hit||0)/.115));
    if(e.tell>.17){const p=clamp(e.tell),gunY=y+h*.31;glow(c,x,gunY,Math.max(6,w*.18),'#ffad62',p*.7);
@@ -266,10 +325,14 @@ export function createView(container){
    }
    if(k==='boss'){const rx=w*.061,ry=h*.092,cy=y+h*.04;glow(c,x,cy,rx*1.85,'#ff8d5b',.39+.15*Math.sin(t*4));ellipse(c,x,cy,rx*.46,ry*.37,0,'#ffcea2');}
   }
-  const shipX=X(ship.x||0),shipY=Y(ship.y??.80),sw=fw*craftWidth.player,sh=sw*defaultAR.player;
+  const shipX=X(ship.x||0),shipY=Y(ship.y??.80),[sw,sh]=craftSize('player');
   if(s.state!=='loss'){
    exhaust(shipX,shipY+sh*.45,sw,t,false,ship.power||1);
    const blink=ship.inv>0?(.5+.5*Math.abs(Math.cos(t*15))):1;actor('player',shipX,shipY,sw,sh,clamp(ship.roll||0,-1,1)*.15,blink);
+   // A tiny breech flash follows real shot timing; no blinking HUD marks on the hull.
+   if(ship.heat>.032){const a=clamp((ship.heat-.032)/.058),ports=ship.focus?[0]:[-.18,.18];
+    for(const side of ports){const xx=shipX+sw*side,yy=shipY-sh*(ship.focus?.45:.24),r=sw*(.028+a*.023);
+     poly(c,[[xx-r,yy],[xx,yy-r*(2.4+a)],[xx+r,yy],[xx,yy+r*.5]],'rgba(215,255,253,'+(.75*a)+')');}}
    if(ship.inv>0){ring(c,shipX,shipY,sw*.54,'rgba(147,254,239,'+(blink*.5)+')',1.25);}
    if(ship.shield>0){c.save();c.translate(shipX,shipY);c.rotate(.14*Math.sin(t*1.7));c.beginPath();c.arc(0,0,sw*.64,Math.PI*1.11,Math.PI*1.89);end(c,'#a4f5ff',2.4);c.restore();}
    if(ship.overdrive>0){for(const side of [-1,1]) path(c,[[shipX+side*sw*.33,shipY+sh*.18],[shipX+side*sw*.36,shipY+sh*(.58+.08*Math.sin(t*22))]],'#ffc89d',2);}
@@ -296,5 +359,5 @@ export function createView(container){
   }
   c.restore();
  }
- return {render,ready:A.ready,fieldRect,get backend(){return usedGPU?'three':'canvas'},destroy(){removeEventListener('resize',size);gpu?.destroy();cv.remove();}};
+ return {render,ready:A.ready,fieldRect,get backend(){return usedGPU?'three':'canvas'},destroy(){removeEventListener('resize',size);observer?.disconnect();gpu?.destroy();cv.remove();}};
 }
