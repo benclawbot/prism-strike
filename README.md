@@ -1,5 +1,8 @@
 # Prism Strike
 
+![Prism Strike · Project House](assets/project-house-cover.webp)
+
+
 A scrolling arcade shooter with eleven hand-built missions. The original Breakwater sortie is intact, joined by ten routes from the ice shelves of White Sound to the final carrier at Totality. Move with **WASD** or **arrow keys**; your cannons fire automatically. Hold **Space** to focus your fire. **X** or **Shift** activates Pulse, clearing nearby danger when charged. **Esc** pauses. On touch screens, drag to fly and use the on-screen action controls. Supported phone browsers vibrate briefly when the hull or shield takes a hit; the title screen lets you switch haptics off.
 
 ## Campaign
