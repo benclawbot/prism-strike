@@ -44,3 +44,12 @@ assert.equal(el('missionSelect').value,'11');
 assert.equal(el('difficultySelect').value,'expert');
 assert.equal(el('haptics').hidden,false);el('haptics').onclick();assert.equal(el('haptics').attrs['aria-pressed'],'false');
 console.log('Verified 11 selectable missions, four modes, and changing the simulation configuration from the flight plan.');
+
+// Re-run the production boot path with a SecurityError at property access.
+Object.defineProperty(globalThis,'localStorage',{get(){throw new DOMException('Blocked','SecurityError')}});
+el('sessionOnly').hidden=true;
+await import('data:text/javascript;base64,'+Buffer.from(source+'\n// restricted').toString('base64'));
+advance(2);assert.equal(frameState.state,'home');assert.equal(el('sessionOnly').hidden,false);
+el('start').onclick();advance(9);assert.equal(frameState.state,'play');
+el('haptics').onclick();assert.equal(el('haptics').attrs['aria-pressed'],'false');
+console.log('Denied localStorage still reaches title, launch and haptics.');

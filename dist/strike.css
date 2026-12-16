@@ -89,3 +89,5 @@ html[data-game-state=home] .launch h1{font-size:clamp(64px,9.2vw,138px);margin-b
  #controls strong{font-size:15px}#controls svg{width:16px;height:16px}
  .upgrade-strip{background:#0e212bcb;text-shadow:none}
 }
+
+.launch .session-note{font-size:12px;line-height:1.35;color:#ffe1aa;margin:0 0 10px;max-width:38em}

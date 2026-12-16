@@ -119,17 +119,34 @@ function quiltRoute(image){
  tg.drawImage(first,0,0,w,pivot,0,first.height-pivot,w,pivot);
  const output=join(turn,true);output.routePanelRatio=(source.height/source.width);return output;
 }
-function svgPrep(){
+export function svgPrep(){
  const imgs={},promises=[];for(const [id,ext] of Object.entries({archipelago:'webp',clouds:'webp',player:'png',scout:'png',wing:'png',heavy:'png',boss:'png',dart:'png',sniper:'png',minelayer:'png',bulwark:'png',...Object.fromEntries(zones.slice(1).map(z=>['zone-'+z,'webp']))})){
   const im=new Image();const pr=new Promise(resolve=>{im.onload=()=>{imgs[id]=im;resolve(true)};im.onerror=()=>resolve(false)});im.src=file(id+'.'+ext);promises.push(pr);
  }
- const requested=new Set(),loaded=[];
- function detailFor(zone){const id='detail-'+zone;if(detailZones.has(zone)&&!requested.has(id)){
-   requested.add(id);const im=new Image();im.onload=()=>{try{imgs[id]=quiltRoute(im)}catch{imgs[id]=im}loaded.push(id);
-    if(loaded.length>3){const oldest=loaded.shift();delete imgs[oldest];requested.delete(oldest);}
-   };im.onerror=()=>{};im.src=file(id+'.webp');
-  }return imgs[id];}
- return {imgs,detailFor,ready:Promise.all(promises)};
+ const pending=new Set(),loaded=[];
+ let visited=null;
+ function beginVisit(){visited=null;}
+ function detailFor(zone){
+  const id='detail-'+zone;
+  // Canvas and WebGL request this on every frame. Admit one load per visit,
+  // including a replay of the same mission, never a retry loop while offline.
+  if(visited!==zone&&detailZones.has(zone)){
+   visited=zone;
+   if(imgs[id]||pending.has(id))return imgs[id];
+   pending.add(id);
+   const im=new Image();
+   im.onload=()=>{
+    pending.delete(id);
+    try{imgs[id]=quiltRoute(im)}catch{imgs[id]=im}
+    loaded.push(id);
+    if(loaded.length>3)delete imgs[loaded.shift()];
+   };
+   im.onerror=()=>pending.delete(id);
+   im.src=file(id+'.webp');
+  }
+  return imgs[id];
+ }
+ return {imgs,detailFor,beginVisit,ready:Promise.all(promises)};
 }
 const routeWidth=(w,h,im)=>{
  // Square routes are composed with terrain on the flanks. A cover-style zoom would
@@ -359,5 +376,5 @@ export function createView(container){
   }
   c.restore();
  }
- return {render,ready:A.ready,fieldRect,get backend(){return usedGPU?'three':'canvas'},destroy(){removeEventListener('resize',size);observer?.disconnect();gpu?.destroy();cv.remove();}};
+ return {render,beginVisit:A.beginVisit,ready:A.ready,fieldRect,get backend(){return usedGPU?'three':'canvas'},destroy(){removeEventListener('resize',size);observer?.disconnect();gpu?.destroy();cv.remove();}};
 }

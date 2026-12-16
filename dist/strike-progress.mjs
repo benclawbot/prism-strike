@@ -2,6 +2,24 @@
 const KEY='prism-strike-campaign-v1';
 const OLD_SCORE='prism-strike-flight-record-1';
 const cleanScore=v=>Number.isFinite(+v)?Math.max(0,Math.trunc(+v)):0;
+// Both the localStorage getter and individual reads/writes can be denied.
+// Mirror successful reads so a later quota failure keeps this tab playable.
+export function campaignStorage(host,onSessionOnly=()=>{}){
+ const memory=new Map();
+ let disk;
+ function fallback(){disk=null;onSessionOnly();}
+ try{disk=host.localStorage;if(!disk)fallback();}catch{fallback();}
+ return {
+  getItem(key){
+   if(disk)try{memory.set(key,disk.getItem(key));}catch{fallback();}
+   return memory.get(key)??null;
+  },
+  setItem(key,value){
+   memory.set(key,String(value));
+   if(disk)try{disk.setItem(key,String(value));}catch{fallback();}
+  }
+ };
+}
 export function readCampaign(storage, campaign, difficulties) {
  const missions=campaign.map(m=>String(m.id)), modes=Object.keys(difficulties);
  const fallback=modes.includes('normal')?'normal':modes[0];
@@ -17,7 +35,27 @@ export function readCampaign(storage, campaign, difficulties) {
  }catch{}
  return p;
 }
-export function writeCampaign(storage,profile){try{storage.setItem(KEY,JSON.stringify(profile));}catch{}}
+// Menu choices belong to this tab, but scores and clears only ever increase.
+export function mergeRecords(profile,raw){
+ let saved;
+ try{saved=JSON.parse(raw)?.runs;}catch{return;}
+ if(!saved||typeof saved!=='object')return;
+ for(const [key,item] of Object.entries(saved)){
+  if(!/^\d+:[a-z]+$/i.test(key)||!item||typeof item!=='object')continue;
+  const current=profile.runs[key];
+  profile.runs[key]={score:Math.max(cleanScore(current?.score),cleanScore(item.score)),
+   clear:current?.clear===true||item.clear===true};
+ }
+}
+export function writeCampaign(storage,profile){
+ try{
+  mergeRecords(profile,storage.getItem(KEY));
+  storage.setItem(KEY,JSON.stringify(profile));
+ }catch{}
+}
+export function syncCampaign(profile,event){
+ if(event.key===KEY&&event.newValue)mergeRecords(profile,event.newValue);
+}
 const runKey=(id,difficulty)=>id+':'+difficulty;
 export function getRecord(profile,id,difficulty){return profile.runs[runKey(id,difficulty)]??{score:0,clear:false}}
 export function recordRun(profile,id,difficulty,score,clear){

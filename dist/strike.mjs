@@ -3,14 +3,16 @@ import {STEP,clamp,createMission,updateMission,detonate} from './strike-sim.mjs'
 import {pulse} from './music.mjs';
 import {hitFeedback} from './strike-haptics.mjs';
 import {MISSIONS,DIFFICULTIES} from './strike-campaign.mjs';
-import {readCampaign,writeCampaign,getRecord,recordRun,clears} from './strike-progress.mjs';
+import {campaignStorage,syncCampaign,readCampaign,writeCampaign,getRecord,recordRun,clears} from './strike-progress.mjs';
 
 const $=id=>document.getElementById(id),root=$('game'),stage=$('stage');
 const text=(id,v)=>{const e=$(id);if(e&&e.textContent!==String(v))e.textContent=v;};
 const hidden=(id,v)=>{const e=$(id);if(e&&e.hidden!==!!v)e.hidden=!!v;};
 const pct=(id,v)=>{const el=$(id);if(el)el.style.width=Math.round(clamp(v,0,1)*100)+'%';};
 const fmt=n=>String(Math.max(0,Math.round(n))).padStart(6,'0');
-const profile=readCampaign(globalThis.localStorage,MISSIONS,DIFFICULTIES);
+const storage=campaignStorage(globalThis,()=>hidden('sessionOnly',false));
+const profile=readCampaign(storage,MISSIONS,DIFFICULTIES);
+addEventListener('storage',event=>syncCampaign(profile,event));
 const pad=n=>String(n).padStart(2,'0');
 const upper=v=>String(v||'').toUpperCase();
 const missionSelect=$('missionSelect'),difficultySelect=$('difficultySelect');
@@ -48,7 +50,7 @@ let mission=newFlight(current,currentDifficulty),mode='home',clock=0,worldClock=
 let noticeUntil=0,bestAchieved=false,handFocus=false,focusId=null,drag=null,autoFire=true;
 let audio=null,muted=true,beat=-1,beatClock=0,lastShotSound=-9,lastSpark=-9,hitStop=0,endDelay=0;
 let inputs=new Set();const touch=matchMedia('(pointer:coarse)').matches;
-const haptics=hitFeedback({mobile:touch,nav:globalThis.navigator,storage:globalThis.localStorage});
+const haptics=hitFeedback({mobile:touch,nav:globalThis.navigator,storage});
 const hapticsButton=$('haptics');
 if(hapticsButton){
  const renderHaptics=()=>{hapticsButton.hidden=!haptics.supported;hapticsButton.textContent=haptics.enabled?'Haptics on':'Haptics off';hapticsButton.setAttribute('aria-pressed',String(haptics.enabled))};
@@ -115,21 +117,21 @@ function show(next){
  if(ended)text('result',(bestAchieved?'NEW BEST · ':'SCORE · ')+fmt(mission.score)+'   /   '+mission.kills+' KILLS   /   '+mission.grazes+' GRAZES');
  hud();if(next!=='home')$('start').focus({preventScroll:true});
 }
-function launch(){clearKeys();current=selection();currentDifficulty=difficulty();mission=newFlight(current,currentDifficulty);beat=-1;beatClock=0;bestAchieved=false;hitStop=0;endDelay=0;acc=0;old=performance.now();lastShotSound=-9;lastSpark=-9;audioStart();show('play');announce(pad(current.id)+' · '+upper(current.title)+' / '+upper(currentDifficulty.label),1.65);}
+function launch(){clearKeys();view.beginVisit?.();current=selection();currentDifficulty=difficulty();mission=newFlight(current,currentDifficulty);beat=-1;beatClock=0;bestAchieved=false;hitStop=0;endDelay=0;acc=0;old=performance.now();lastShotSound=-9;lastSpark=-9;audioStart();show('play');announce(pad(current.id)+' · '+upper(current.title)+' / '+upper(currentDifficulty.label),1.65);}
 function pauseGame(){
  if(mode==='play'&&mission.state==='play'){show('paused');acc=0;}
  else if(mode==='paused'){old=performance.now();show('play');audioStart();}
 }
-function end(){bestAchieved=recordRun(profile,current.id,currentDifficulty.id,mission.score,mission.state==='win');writeCampaign(globalThis.localStorage,profile);
+function end(){bestAchieved=recordRun(profile,current.id,currentDifficulty.id,mission.score,mission.state==='win');writeCampaign(storage,profile);
  show(mission.state);endDelay=0;}
 function pulseFire(){if(mode!=='play')return;audioStart();if(detonate(mission)){hud();consume();}}
 $('start').onclick=()=>mode==='paused'?pauseGame():launch();$('pause').onclick=pauseGame;$('special').onclick=pulseFire;
 $('sound').onclick=()=>{muted=!muted;text('sound',muted?'Sound off':'Sound on');$('sound').setAttribute('aria-pressed',String(!muted));$('sound').setAttribute('aria-label',muted?'Enable sound':'Mute sound');if(!muted){audioStart();tone(620,820,.035,.09);}};
 function chooseMission(id){if(MISSIONS.some(m=>String(m.id)===String(id)))profile.mission=String(id);}
-function pickFromMenu(){current=selection();currentDifficulty=difficulty();mission=newFlight(current,currentDifficulty);plan();writeCampaign(globalThis.localStorage,profile);}
+function pickFromMenu(){current=selection();currentDifficulty=difficulty();mission=newFlight(current,currentDifficulty);plan();writeCampaign(storage,profile);}
 if(missionSelect)missionSelect.onchange=()=>{chooseMission(missionSelect.value);pickFromMenu()};
 if(difficultySelect)difficultySelect.onchange=()=>{if(DIFFICULTIES[difficultySelect.value])profile.difficulty=difficultySelect.value;pickFromMenu()};
-if($('nextMission'))$('nextMission').onclick=()=>{chooseMission(current.id+1);writeCampaign(globalThis.localStorage,profile);launch();};
+if($('nextMission'))$('nextMission').onclick=()=>{chooseMission(current.id+1);writeCampaign(storage,profile);launch();};
 if($('missionMenu'))$('missionMenu').onclick=()=>{pickFromMenu();show('home');missionSelect?.focus();};
 const focusEl=$('focus');if(focusEl){
  focusEl.addEventListener('pointerdown',e=>{if(mode!=='play')return;e.preventDefault();handFocus=true;focusId=e.pointerId;focusEl.setPointerCapture?.(e.pointerId);focusEl.setAttribute('aria-pressed','true');});
