@@ -1,6 +1,6 @@
 import {createView} from './strike-view.mjs';
 import {STEP,clamp,createMission,updateMission,detonate} from './strike-sim.mjs';
-import {pulse} from './music.mjs';
+import {flightAudio} from './strike-audio.mjs';
 import {hitFeedback} from './strike-haptics.mjs';
 import {MISSIONS,DIFFICULTIES} from './strike-campaign.mjs';
 import {campaignStorage,syncCampaign,readCampaign,writeCampaign,getRecord,recordRun,clears} from './strike-progress.mjs';
@@ -48,36 +48,13 @@ const WAVE=['BREAKWATER / INTERCEPT','CROSSWIND / FLEET','STORMWALL / ASSAULT','
 const SECTORS=['FIRST CONTACT','ASSAULT WINGS','HEAVY SCREEN','BOSS CONTACT'];
 let mission=newFlight(current,currentDifficulty),mode='home',clock=0,worldClock=0,acc=0,old=performance.now(),hudTimer=0;
 let noticeUntil=0,bestAchieved=false,handFocus=false,focusId=null,drag=null,autoFire=true;
-let audio=null,muted=true,beat=-1,beatClock=0,lastShotSound=-9,lastSpark=-9,hitStop=0,endDelay=0;
+const mix=flightAudio({storage});let hitStop=0,endDelay=0;
 let inputs=new Set();const touch=matchMedia('(pointer:coarse)').matches;
 const haptics=hitFeedback({mobile:touch,nav:globalThis.navigator,storage});
 const hapticsButton=$('haptics');
 if(hapticsButton){
  const renderHaptics=()=>{hapticsButton.hidden=!haptics.supported;hapticsButton.textContent=haptics.enabled?'Haptics on':'Haptics off';hapticsButton.setAttribute('aria-pressed',String(haptics.enabled))};
  renderHaptics();hapticsButton.onclick=()=>{haptics.toggle();renderHaptics()};
-}
-function audioStart(){
- if(muted)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio??=new AC();if(audio.state==='suspended')audio.resume().catch(()=>{});}catch{}
-}
-function tone(freq,end,vol,len,type='sine',delay=0){
- if(muted||!audio||audio.state!=='running')return;
- const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+len);
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.007);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+len+.008);
-}
-function sound(type,params={}){
- if(muted)return;
- switch(type){
- case 'fire':if(clock-lastShotSound>.17){tone(params.focus?690:460,params.focus?230:185,.021,.063,'triangle');lastShotSound=clock;}break;
- case 'kill':tone(params.kind==='heavy'?125:165,38,params.kind==='heavy'?.092:.049,params.kind==='heavy'?.37:.17,'triangle');tone(850,105,.019,.08,'sawtooth');break;
- case 'graze':if(clock-lastSpark>.26){tone(860,1410,.018,.09,'sine');lastSpark=clock;}break;
- case 'pulse':tone(78,310,.093,.65,'triangle');tone(780,85,.037,.58,'sawtooth');tone(57,31,.085,.57);break;
- case 'hurt':tone(180,36,.13,.30,'sawtooth');break;
- case 'shieldBreak':tone(580,175,.065,.23,'triangle');break;
- case 'pickup':case 'ready':[440,660,880].forEach((n,i)=>tone(n,n*1.04,.044,.22,'triangle',i*.047));break;
- case 'boss':case 'phase':tone(56,46,.10,.8);tone(111,93,.05,.75,'triangle',.08);break;
- case 'win':[330,440,554,659,880].forEach((n,i)=>tone(n,n*1.005,.065,.55,'triangle',i*.11));break;
- case 'loss':tone(196,74,.075,.78,'triangle');break;
- }
 }
 function announce(s,seconds=1.4){text('say',s);noticeUntil=clock+seconds;}
 function clearKeys(){inputs.clear();drag=null;handFocus=false;focusId=null;root.classList.remove('dragging');$('focus')?.setAttribute('aria-pressed','false');}
@@ -110,6 +87,7 @@ function show(next){
  mode=next;document.documentElement.dataset.gameState=next;document.documentElement.dataset.state=next;const play=next==='play';
  hidden('overlay',play);hidden('controls',!play);hidden('pause',!play);hidden('guide',next!=='home');hidden('say',!play);hidden('focus',!play||!touch);
  hidden('flightPlan',next!=='home');hidden('nextMission',next!=='win'||!MISSIONS.some(m=>m.id===current.id+1));hidden('missionMenu',next==='home'||play);
+ if(!play)mix.pause();
  if(play){root.focus({preventScroll:true});hud();return}
  clearKeys();
  const [label,title,desc,action]=screens[next];text('eyebrow',label);$('title').innerHTML=title;text('blurb',desc);text('start',action);
@@ -117,16 +95,17 @@ function show(next){
  if(ended)text('result',(bestAchieved?'NEW BEST · ':'SCORE · ')+fmt(mission.score)+'   /   '+mission.kills+' KILLS   /   '+mission.grazes+' GRAZES');
  hud();if(next!=='home')$('start').focus({preventScroll:true});
 }
-function launch(){clearKeys();view.beginVisit?.();current=selection();currentDifficulty=difficulty();mission=newFlight(current,currentDifficulty);beat=-1;beatClock=0;bestAchieved=false;hitStop=0;endDelay=0;acc=0;old=performance.now();lastShotSound=-9;lastSpark=-9;audioStart();show('play');announce(pad(current.id)+' · '+upper(current.title)+' / '+upper(currentDifficulty.label),1.65);}
+function launch(){clearKeys();view.beginVisit?.();current=selection();currentDifficulty=difficulty();mission=newFlight(current,currentDifficulty);bestAchieved=false;hitStop=0;endDelay=0;acc=0;old=performance.now();mix.launch(current.id);show('play');announce(pad(current.id)+' · '+upper(current.title)+' / '+upper(currentDifficulty.label),1.65);}
 function pauseGame(){
  if(mode==='play'&&mission.state==='play'){show('paused');acc=0;}
- else if(mode==='paused'){old=performance.now();show('play');audioStart();}
+ else if(mode==='paused'){old=performance.now();show('play');mix.resume();}
 }
 function end(){bestAchieved=recordRun(profile,current.id,currentDifficulty.id,mission.score,mission.state==='win');writeCampaign(storage,profile);
  show(mission.state);endDelay=0;}
-function pulseFire(){if(mode!=='play')return;audioStart();if(detonate(mission)){hud();consume();}}
+function pulseFire(){if(mode!=='play')return;mix.retry();if(detonate(mission)){hud();consume();}}
 $('start').onclick=()=>mode==='paused'?pauseGame():launch();$('pause').onclick=pauseGame;$('special').onclick=pulseFire;
-$('sound').onclick=()=>{muted=!muted;text('sound',muted?'Sound off':'Sound on');$('sound').setAttribute('aria-pressed',String(!muted));$('sound').setAttribute('aria-label',muted?'Enable sound':'Mute sound');if(!muted){audioStart();tone(620,820,.035,.09);}};
+function soundLabel(){const on=mix.enabled;text('sound',on?'Sound on':'Sound off');$('sound').setAttribute('aria-pressed',String(on));$('sound').setAttribute('aria-label',on?'Mute sound':'Enable sound');}
+soundLabel();$('sound').onclick=()=>{mix.toggle();soundLabel();};
 function chooseMission(id){if(MISSIONS.some(m=>String(m.id)===String(id)))profile.mission=String(id);}
 function pickFromMenu(){current=selection();currentDifficulty=difficulty();mission=newFlight(current,currentDifficulty);plan();writeCampaign(storage,profile);}
 if(missionSelect)missionSelect.onchange=()=>{chooseMission(missionSelect.value);pickFromMenu()};
@@ -156,7 +135,7 @@ root.addEventListener('pointerdown',e=>{
  if(e.pointerType==='mouse'&&e.button!==0)return;
  e.preventDefault();let box=view.fieldRect?.()||stage.getBoundingClientRect();if(!box.width||!box.height)return;
  drag={id:e.pointerId,px:e.clientX,py:e.clientY,tx:mission.ship.x,ty:mission.ship.y,w:box.width,h:box.height};
- root.setPointerCapture?.(e.pointerId);root.classList.add('dragging');root.focus({preventScroll:true});audioStart();
+ root.setPointerCapture?.(e.pointerId);root.classList.add('dragging');root.focus({preventScroll:true});mix.retry();
 });
 root.addEventListener('pointermove',e=>{
  if(!drag||e.pointerId!==drag.id)return;
@@ -168,7 +147,7 @@ for(const ev of ['pointerup','pointercancel','lostpointercapture'])root.addEvent
 const down=(...keys)=>keys.some(k=>inputs.has(k))?1:0;
 function command(){return {x:down('ArrowRight','KeyD')-down('ArrowLeft','KeyA'),y:down('ArrowDown','KeyS')-down('ArrowUp','KeyW'),focus:handFocus||!!down('Space'),target:drag?{x:drag.tx,y:drag.ty}:null};}
 function consume(){
- for(const e of mission.events){sound(e.type,{...e,focus:mission.ship.focus});
+ for(const e of mission.events){mix.event(e.type,{...e,focus:mission.ship.focus});
   if(e.type==='hurt'){if(!document.hidden)haptics.hit();hitStop=.075;announce(mission.hull===1?'LAST AIRFRAME · FLY LOW':'SHIELD REBOOT',1);}
   if(e.type==='pickup'){
    const pickups={charge:'CAPACITOR CHARGED',shield:'SHIELD ONLINE',repair:'HULL REPAIRED',magnet:'SALVAGE MAGNET ONLINE',missile:'HOMING MISSILES ONLINE',overdrive:'OVERDRIVE ENGAGED'};
@@ -194,10 +173,7 @@ function tick(now){
    acc+=delta;
    const input=command();while(acc>=STEP&&mission.state==='play'){updateMission(mission,input);acc-=STEP;}
    consume();
-   if(!muted&&audio?.state==='running'){
-    beatClock+=delta*([1.9,2.14,2.35,2.6][Math.min(3,mission.wave)]??2.6);const b=Math.floor(beatClock);
-    if(b!==beat){beat=b;pulse(audio,b,Math.min(3,mission.wave));}
-   }
+
   }
   if(clock>noticeUntil&&$('say').textContent)text('say','');
   hudTimer-=delta;if(hudTimer<=0){hudTimer=.075;hud();}

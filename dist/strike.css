@@ -91,3 +91,5 @@ html[data-game-state=home] .launch h1{font-size:clamp(64px,9.2vw,138px);margin-b
 }
 
 .launch .session-note{font-size:12px;line-height:1.35;color:#ffe1aa;margin:0 0 10px;max-width:38em}
+
+.audio-credit{display:inline-block;color:#b8cad3;font:500 12px system-ui;text-underline-offset:3px;padding:4px 0}.audio-credit:focus-visible{outline:2px solid #ffdb90}

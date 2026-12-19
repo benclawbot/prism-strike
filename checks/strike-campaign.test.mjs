@@ -5,7 +5,7 @@ for(const f of ['id','themeId','title','seed','bossTitle'])assert.equal(new Set(
 assert.equal(MISSIONS[0].bossTime,53.2);
 assert.equal(MISSIONS[0].seed,0x51e9c);
 assert.equal(MISSIONS[0].formations.length,14);
-const forms=new Set(['spear','hook','anchor','braid','siege','divepack','sightline','minefield','bastion']);
+const forms=new Set(['spear','hook','anchor','braid','siege','divepack','sightline','minefield','bastion','slidingGate','relayConvoy','switchback','carousel']);
 const styles=new Set(['standard','fan','spiral','pincer','sniper','mines','storm']);
 for(const m of MISSIONS){
  assert.ok(styles.has(m.bossStyle));assert.equal(m.formations[0][0],0);

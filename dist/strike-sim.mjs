@@ -5,8 +5,8 @@ export const STEP=1/120;
 export const BOSS_TIME=53.2;
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const TWO=Math.PI*2, MX=.435;
-const scoreTable={scout:100,wing:185,heavy:410,dart:150,sniper:260,minelayer:330,bulwark:515,boss:4200};
-const radius={scout:[.082,.031],wing:[.1,.038],heavy:[.155,.055],dart:[.075,.030],sniper:[.12,.042],minelayer:[.13,.05],bulwark:[.16,.056],boss:[.30,.073]};
+const scoreTable={scout:100,wing:185,heavy:410,dart:150,sniper:260,minelayer:330,bulwark:515,gate:150,skimmer:185,relay:330,boss:4200};
+const radius={scout:[.082,.031],wing:[.1,.038],heavy:[.155,.055],dart:[.075,.030],sniper:[.12,.042],minelayer:[.13,.05],bulwark:[.16,.056],gate:[.085,.033],skimmer:[.096,.032],relay:[.115,.043],boss:[.30,.073]};
 export function createMission(seed=0x51e9c,{missionId=1,difficulty='normal'}={}){
  const mission=MISSIONS.find(m=>m.id===Number(missionId))||MISSIONS[0],rules=DIFFICULTIES[difficulty]||DIFFICULTIES.normal;
  const hull=rules.hull;
@@ -27,14 +27,24 @@ function shot(s,x,y,vx,vy,kind,damage=1,style=''){
 }
 function heading(x,y,tx,ty){return Math.atan2((tx-x)*MX,ty-y)}
 function angled(s,x,y,angle,speed,kind='enemy',damage=1,style=''){shot(s,x,y,Math.sin(angle)*speed/MX,Math.cos(angle)*speed,kind,damage,style)}
-function enemy(s,kind,x,y,form,dx=0,delay=0,modifier={}){const hp={scout:2,wing:4,heavy:15,dart:3,sniper:7,minelayer:10,bulwark:20,boss:415}[kind]*s.rules.enemyHp*(kind==='boss'?s.mission.bossHpScale:1);
+function enemy(s,kind,x,y,form,dx=0,delay=0,modifier={}){const hp={scout:2,wing:4,heavy:15,dart:3,sniper:7,minelayer:10,bulwark:20,gate:3,skimmer:3,relay:8,boss:415}[kind]*s.rules.enemyHp*(kind==='boss'?s.mission.bossHpScale:1);
  const e={id:s.uid++,kind,x,y,baseX:x,baseY:y,form,dx,age:-delay,hp,maxHp:hp,angle:0,tell:0,
   gun:.95+rng(s)*.85,cadence:0,aim:0,hit:0,drop:'',phase:0,volley:0,series:0,subTimer:0,spin:rng(s)*TWO,...modifier};
  s.enemies.push(e);return e;
 }
 function spawn(s,form,side){
  const d=Math.sign(side)||1;
- if(form==='divepack'){for(let i=0;i<5;i++)enemy(s,'dart',d*(.79-.17*i),-.09,form,d,i*.39,{gun:.82,drop:i===2?'overdrive':''});}
+ if(form==='slidingGate'){
+  // Two combs drift together: the central opening never narrows or closes.
+  for(const i of [-2,-1,1,2])enemy(s,'gate',i*.30,-.09-Math.abs(i)*.035,form,d,0,{gun:1.8,drop:i===d?'power':''});
+ }else if(form==='switchback'){
+  for(let i=0;i<4;i++)enemy(s,'skimmer',d*(i%2?-.83:.83),-.09,form,d*(i%2?-1:1),i*.56,{gun:1.35,drop:i===2?'charge':''});
+ }else if(form==='relayConvoy'){
+  const lead=enemy(s,'relay',d*.46,-.12,form,d,0,{gun:1.6,drop:'shield'});
+  for(const flank of [-1,1])enemy(s,'wing',d*.46+flank*.25,-.13,'relayWing',d,0,{leadId:lead.id,flank,gun:1.65});
+ }else if(form==='carousel'){
+  for(let i=0;i<4;i++)enemy(s,'skimmer',0,-.1,form,d,0,{orbit:i*Math.PI/2,gun:1.65+i*.15,drop:i===1?'overdrive':''});
+ }else if(form==='divepack'){for(let i=0;i<5;i++)enemy(s,'dart',d*(.79-.17*i),-.09,form,d,i*.39,{gun:.82,drop:i===2?'overdrive':''});}
  else if(form==='sightline'){for(let i=0;i<2;i++)enemy(s,'sniper',(i?-d:d)*.70,-.1,form,d,i*.9,{gun:1.6,drop:i?'missile':'shield'});}
  else if(form==='minefield'){for(let i=0;i<2;i++)enemy(s,'minelayer',(i?-d:d)*.48,-.12,form,i?-d:d,i*.86,{gun:1.3,drop:i?'repair':'magnet'});}
  else if(form==='bastion'){enemy(s,'bulwark',d*.48,-.1,form,d,0,{gun:1.7,drop:'shield'});for(const i of [-1,1])enemy(s,'dart',clamp(d*.48+i*.28,-.88,.88),-.12,'divepack',i,.6,{gun:1,drop:i>0?'missile':''});}
@@ -103,7 +113,11 @@ function fire(s){
 }
 function regularFire(s,e){
  const x=e.x,y=e.y+.024;const a=e.aim;
- if(e.kind==='sniper')angled(s,x,y,a,.67,'heavy',1,'scope');
+ if(e.kind==='gate')shot(s,x,y,0,.34,'enemy',1,'amber');
+ else if(e.kind==='skimmer'){for(const dir of [-1,1])angled(s,x,y,dir*.37,.33,'enemy');}
+ else if(e.kind==='relay'){events(s,'relayBeat');}
+ else if(e.form==='relayWing'){if(e.linked)angled(s,x,y,a,.34,'enemy');angled(s,x,y,e.flank*.28,.29,'enemy');}
+ else if(e.kind==='sniper')angled(s,x,y,a,.67,'heavy',1,'scope');
  else if(e.kind==='minelayer')shot(s,x,y,0,.094,'heavy',1,'mine');
  else if(e.kind==='bulwark'){for(let i=-2;i<=2;i++)angled(s,x,y,.32*Math.sin(e.cadence)+i*.28,.29,'heavy',1,'amber');}
  else if(e.kind==='dart'){angled(s,x,y,a,.40);}
@@ -145,6 +159,15 @@ function stepEnemy(s,e,dt){
  if(e.age<0)return;const t=e.age;
  if(e.flee){e.y-=dt*.34;e.x+=Math.sign(e.x||1)*dt*.37;e.angle=Math.sign(e.x)*.35;if(e.y<-.20||Math.abs(e.x)>1.3)e.dead=true;return;}
  const old=e.x;
+ if(e.form==='slidingGate'){e.x=e.baseX+e.dx*.24*Math.sin(t*1.05);e.y=e.baseY+.108*t;}
+ if(e.form==='switchback'){e.x=e.dx*(.82-.73*(1-Math.cos(Math.min(t,3.4)*1.30)));e.y=e.baseY+.13*t+Math.max(0,t-3.4)*.21;}
+ if(e.form==='carousel'){const r=.32*Math.min(1,t*.9),a=e.orbit+e.dx*t*1.23;e.x=e.dx*.18+r*Math.cos(a);e.y=-.16+t*.119+r*.36*Math.sin(a);}
+ if(e.form==='relayConvoy'||e.form==='relayWing'){
+  const leader=e.form==='relayWing'&&s.enemies.find(u=>u.id===e.leadId&&!u.dead&&!u.flee);
+  e.linked=!!leader;
+  if(e.form==='relayConvoy'||leader){e.x=e.baseX+e.dx*.24*Math.sin(t*.85);e.y=e.baseY+.087*t;}
+  else{e.x+=e.flank*.21*dt;e.y+=.22*dt;}
+ }
  if(e.form==='divepack'){e.x=e.baseX-e.dx*.46*Math.sin(t*1.46);e.y=e.baseY+.12*t+.07*Math.max(0,t-1.4)**2;}
  if(e.form==='sightline'){e.x=e.baseX+.09*Math.sin(t*.9);e.y=e.baseY+Math.min(t,2)*.15+Math.max(0,t-6.4)*.24;}
  if(e.form==='minefield'){e.x=e.dx*.63*Math.cos(t*.83);e.y=e.baseY+.114*t;}

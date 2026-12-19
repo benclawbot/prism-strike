@@ -5,6 +5,18 @@
 
 A scrolling arcade shooter with eleven hand-built missions. The original Breakwater sortie is intact, joined by ten routes from the ice shelves of White Sound to the final carrier at Totality. Move with **WASD** or **arrow keys**; your cannons fire automatically. Hold **Space** to focus your fire. **X** or **Shift** activates Pulse, clearing nearby danger when charged. **Esc** pauses. On touch screens, drag to fly and use the on-screen action controls. Supported phone browsers vibrate briefly when the hull or shield takes a hit; the title screen lets you switch haptics off.
 
+## Flight audio and encounter update
+
+Sound starts with **Launch mission**, not on the title screen. **Sound off** sticks across reloads; pausing or leaving the game stops the music. Tracks stream from the game host and effects load after a deliberate interaction. See [audio credits](dist/audio-credits.html).
+
+Breakwater retains its original waves. The other ten sectors introduce four authored patterns: a moving **Sliding Gate** with a clear opening between two combs, staggered **Switchback** skimmers, a circular **Carousel**, and a **Relay Convoy** with two visibly linked escorts. Remove the teal relay first and the escorts peel away instead of keeping their paired fire. Amber gate ships fire straight; violet skimmers fire outward, leaving the middle of their shot clear. Previous local bests and clears remain intact; the revised courses can yield different scores.
+
+### Bundled audio
+
+- **Music:** Eric Skiff, *Resistor Anthems*: [Jumpshot, Chibi Ninja, HHavok-main](https://ericskiff.com/music/). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); loudness normalization and 96 kb/s re-encoding only. No subscription or external streaming request is required.
+- **Effects:** [Kenney, Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Bundled originals: laserSmall_000, laserRetro_001, impactMetal_000, explosionCrunch_002, forceField_001, lowFrequency_explosion_001. [Asset provenance](https://github.com/Mcamento8/open-game-sfx-index/tree/34bbe8b525b5ceff3804915ea745532af11f6055/audio/sci-fi-sounds).
+- Music, effects and their respective licenses are distinct from the game source.
+
 ## Campaign
 
 Pick any mission from the title screen. Easy, Normal, Hard and Expert adjust hull, projectile speed, enemy durability and firing cadence. Normal preserves the original Breakwater tuning. Personal bests and mission clears are tracked separately for each difficulty, and the original best is imported into Breakwater / Normal.
@@ -16,6 +28,8 @@ Run the core tests with:
 ```sh
 node checks/strike.test.mjs
 node checks/strike-campaign.test.mjs
+node checks/strike-audio.test.mjs
+node checks/strike-encounters.test.mjs
 node checks/strike-progress.test.mjs
 node checks/strike-haptics.test.mjs
 node checks/strike-interface.test.mjs
@@ -24,7 +38,7 @@ python3 checks/strike-view-glsl.py
 
 Original cover art is bundled at `dist/strike-key.webp` and was generated using the built-in image tool from the art direction: “A dark cobalt ocean and ivory storm clouds, with a sharply defined titanium delta fighter and twin cyan exhausts; left side in shadow for typography.” The game uses procedural artwork with a Three.js ocean/cloud shader and a GPU-independent canvas layout. The bundled Three.js is MIT-licensed.
 
-Serve `dist/` over HTTP to play locally: `python3 -m http.server 8000 --directory dist`. No third-party resources or gameplay data collection. Progress and best score are saved only in the browser. The prior Prism Descent source remains in the repository history.
+Serve `dist/` over HTTP to play locally: `python3 -m http.server 8000 --directory dist`. No third-party network requests during play and no gameplay data collection. Progress and best score are saved only in the browser. The prior Prism Descent source remains in the repository history.
 
 ## Cover art prompt
 

@@ -11,7 +11,7 @@
   <header class="hud">
     <div class="brand" aria-label="Prism Strike"><img src="./strike-icon.svg" alt="" width="34" height="34"><span>PRISM<strong>STRIKE</strong></span></div>
     <div class="readouts"><div><span>SCORE</span><strong id="score">000000</strong></div><div><span>HULL</span><strong id="hull">◆◆◆◆</strong></div><div><span>CHAIN</span><strong id="combo">×1</strong></div><div class="weapon"><span>WEAPON</span><strong id="weapon">01</strong></div></div>
-    <div class="actions"><button id="sound" type="button" aria-label="Enable sound" aria-pressed="false">Sound off</button><button id="pause" type="button" aria-label="Pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg></button></div>
+    <div class="actions"><button id="sound" type="button" aria-label="Mute sound" aria-pressed="true">Sound on</button><button id="pause" type="button" aria-label="Pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg></button></div>
   </header>
   <div class="mission"><div class="flight-id" id="flightId" hidden></div><div class="flight-sector" id="flightSector" hidden></div><span id="wave">APPROACH</span><div class="mission-track"><i id="fill"></i></div>
     <div id="bossHud" hidden><span id="bossName">HELIOPHAGE CORE</span><div class="boss-track"><i id="bossFill"></i></div></div>
@@ -31,7 +31,7 @@
         </div>
         <div class="route-preview"><img id="missionPreview" src="./strike-detail-archipelago.webp" alt="" width="80" height="52"><div><p class="plan-detail" id="missionDetail"></p><p class="plan-detail difficulty-tip" id="difficultyDetail"></p></div></div>
       </section>
-      <div class="session-note" id="sessionOnly" role="status" hidden>Storage unavailable. Progress and haptics last only in this tab.</div>
+      <div class="session-note" id="sessionOnly" role="status" hidden>Storage unavailable. Progress and settings last only in this tab.</div>
       <div id="result" hidden></div>
       <div class="launch-actions">
         <button id="start" type="button" class="launch-button">Launch mission</button>
@@ -40,7 +40,7 @@
       </div>
       <div class="manual" id="guide"><div><kbd>WASD</kbd> <span>Fly</span></div><div><kbd>SPACE</kbd> <span>Focus fire</span></div><div><kbd>X</kbd> <span>Pulse</span></div><div><kbd>ESC</kbd> <span>Pause</span></div></div>
       <p class="touch-guide">Drag to fly. Tap Pulse when charged.</p>
-      <p id="record">BEST / 000000</p>
+      <p id="record">BEST / 000000</p><a class="audio-credit" href="./audio-credits.html" target="_blank" rel="noopener">Music &amp; sound credits</a>
     </div>
     <div class="screen-caption" aria-hidden="true"><span></span> AIRFRAME P–06 / FOIL WING</div>
   </section>

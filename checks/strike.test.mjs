@@ -59,8 +59,8 @@ for(const m of MISSIONS.slice(1)){
  assert.equal(r.m.state,'win',m.title+' can be cleared with normal hull and damage');
  assert(r.m.time<160);for(const k of r.kinds)encountered.add(k);for(const k of r.formations)moves.add(k);
 }
-for(const k of ['sniper','minelayer','dart','bulwark'])assert(encountered.has(k));
-for(const k of ['sightline','minefield','divepack','bastion'])assert(moves.has(k));
+for(const k of ['sniper','minelayer','dart','bulwark','gate','skimmer','relay'])assert(encountered.has(k));
+for(const k of ['sightline','minefield','divepack','bastion','slidingGate','relayConvoy','switchback','carousel'])assert(moves.has(k));
 const isolated=d=>{const w=createMission(123,{difficulty:d});w.scheduled=w.mission.formations.length;return w};
 const collect=(w,k)=>{w.pickups.push({x:w.ship.x,y:w.ship.y,kind:k,vx:0,age:0});updateMission(w);};
 for(const d of Object.keys(DIFFICULTIES)){const w=isolated(d);assert.equal(w.maxHull,DIFFICULTIES[d].hull);assert.equal(w.difficulty,d)}

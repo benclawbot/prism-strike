@@ -9,7 +9,7 @@ globalThis.addEventListener=(kind,fn)=>globalInputs[kind]=fn;
 globalThis.requestAnimationFrame=f=>frame=f;globalThis.matchMedia=()=>({matches:true});
 const view={render:s=>frameState=s,fieldRect:()=>({left:0,top:0,width:820,height:1000})};globalThis.__strikeTestView=view;
 const here=path.resolve(path.dirname(new URL(import.meta.url).pathname),'../dist');
-let source=fs.readFileSync(path.join(here,'strike.mjs'),'utf8').replace("import {createView} from './strike-view.mjs';","const createView=()=>globalThis.__strikeTestView;").replace("'./strike-sim.mjs'",JSON.stringify(pathToFileURL(path.join(here,'strike-sim.mjs')).href)).replace(/"?\'\.\/(strike-campaign|strike-progress|strike-haptics|music)\.mjs\'"?/g,(_all,mod)=>JSON.stringify(pathToFileURL(path.join(here,mod+'.mjs')).href));
+let source=fs.readFileSync(path.join(here,'strike.mjs'),'utf8').replace("import {createView} from './strike-view.mjs';","const createView=()=>globalThis.__strikeTestView;").replace("'./strike-sim.mjs'",JSON.stringify(pathToFileURL(path.join(here,'strike-sim.mjs')).href)).replace(/"?\'\.\/(strike-campaign|strike-progress|strike-haptics|strike-audio|music)\.mjs\'"?/g,(_all,mod)=>JSON.stringify(pathToFileURL(path.join(here,mod+'.mjs')).href));
 await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 let time=performance.now()+5;const advance=(n=1)=>{while(n--)frame(time+=1000/60)};
 const press=(code,on=true)=>globalInputs[on?'keydown':'keyup']({code,preventDefault(){},target:el('game')});

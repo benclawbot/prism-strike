@@ -5,8 +5,8 @@ const hash=(n)=>{const t=Math.sin(n*127.1+311.7)*43758.5453;return t-Math.floor(
 const file=n=>new URL('./strike-'+n,import.meta.url).href;
 const zones=['archipelago','arctic','desert','night-city','volcanic','monsoon','atoll','glacier','shipyard','aurora','eclipse'];
 const detailZones=new Set(zones);
-const craftWidth={player:.104,scout:.097,wing:.115,heavy:.166,dart:.081,sniper:.14,minelayer:.148,bulwark:.17,boss:.34};
-const defaultAR={player:.845,scout:.64,wing:.92,heavy:.97,dart:1.15,sniper:.91,minelayer:.63,bulwark:.66,boss:.675};
+const craftWidth={player:.104,scout:.097,wing:.115,heavy:.166,dart:.081,sniper:.14,minelayer:.148,bulwark:.17,gate:.112,skimmer:.12,relay:.153,boss:.34};
+const defaultAR={player:.845,scout:.64,wing:.92,heavy:.97,dart:1.15,sniper:.91,minelayer:.63,bulwark:.66,gate:.76,skimmer:.79,relay:.87,boss:.675};
 const pos=(c,x,y)=>{c.beginPath();c.moveTo(x,y)};
 const end=(c,color,size)=>{c.strokeStyle=color;c.lineWidth=size;c.stroke()};
 function circle(c,x,y,r,col){if(r<=0)return;c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=col;c.fill();}
@@ -120,7 +120,7 @@ function quiltRoute(image){
  const output=join(turn,true);output.routePanelRatio=(source.height/source.width);return output;
 }
 export function svgPrep(){
- const imgs={},promises=[];for(const [id,ext] of Object.entries({archipelago:'webp',clouds:'webp',player:'png',scout:'png',wing:'png',heavy:'png',boss:'png',dart:'png',sniper:'png',minelayer:'png',bulwark:'png',...Object.fromEntries(zones.slice(1).map(z=>['zone-'+z,'webp']))})){
+ const imgs={},promises=[];for(const [id,ext] of Object.entries({archipelago:'webp',clouds:'webp',player:'png',scout:'png',wing:'png',heavy:'png',boss:'png',dart:'png',sniper:'png',minelayer:'png',bulwark:'png',gate:'svg',skimmer:'svg',relay:'svg',...Object.fromEntries(zones.slice(1).map(z=>['zone-'+z,'webp']))})){
   const im=new Image();const pr=new Promise(resolve=>{im.onload=()=>{imgs[id]=im;resolve(true)};im.onerror=()=>resolve(false)});im.src=file(id+'.'+ext);promises.push(pr);
  }
  const pending=new Set(),loaded=[];
@@ -325,6 +325,7 @@ export function createView(container){
   // Engine trails and target telegraphs sit beneath the ships in Canvas mode;
   // on WebGL these transparent glows are faint enough to read over the sprite layer.
   for(const e of enemies){if(e.age<0||e.dead||e.y<-.25||e.y>1.2)continue;const k=e.kind,x=X(e.x),y=Y(e.y),[w,h]=craftSize(k),a=-(e.angle||0)*.66;
+   if(e.form==='relayWing'&&e.linked){const lead=enemies.find(u=>u.id===e.leadId&&!u.dead);if(lead){c.save();c.setLineDash([3,6]);path(c,[[x,y],[X(lead.x),Y(lead.y)]],'rgba(107,228,213,.55)',1.35);c.restore();}}
    exhaust(x,y-h*.37,w,t,true);
    actor(k,x,y,w,h,a,1,clamp((e.hit||0)/.115));
    if(e.tell>.17){const p=clamp(e.tell),gunY=y+h*.31;glow(c,x,gunY,Math.max(6,w*.18),'#ffad62',p*.7);
